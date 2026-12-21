@@ -52,7 +52,7 @@ export async function fetchSeatGeekEvents(lat: number, lng: number, days: number
 
   try {
     const res = await fetch(`https://api.seatgeek.com/2/events?${params}`, {
-      next: { revalidate: 300 },
+      cache: "no-store", // always fetch live
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {

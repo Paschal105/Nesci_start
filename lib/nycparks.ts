@@ -96,7 +96,7 @@ export async function fetchNycParksEvents(lat: number, lng: number, days: number
   if (distanceKm({ lat, lng }, NYC) > 40) return [];
   const res = await fetch(FEED_URL, {
     headers: { "User-Agent": USER_AGENT },
-    next: { revalidate: 3600 },
+    cache: "no-store", // always fetch live
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

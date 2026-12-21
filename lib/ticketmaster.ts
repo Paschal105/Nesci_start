@@ -27,7 +27,7 @@ export async function fetchNearbyEvents(
   const url =
     `${BASE}/events.json?apikey=${KEY}&latlong=${lat},${lng}&radius=${radius}&unit=miles` +
     `&startDateTime=${tmDate(now)}&endDateTime=${tmDate(end)}&size=50&sort=date,asc`;
-  const res = await fetch(url, { next: { revalidate: 300 } });
+  const res = await fetch(url, { cache: "no-store" }); // always fetch live
 
   if (!res.ok) {
     console.error(`Ticketmaster request failed: ${res.status}`);

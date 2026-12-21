@@ -1,7 +1,7 @@
 // ─── CALENDAR READER ────────────────────────────────────────────────────────
 //
 // Reads the calendars listed in lib/feeds.ts and turns their entries into
-// Nesci events. Each calendar is fetched at most once an hour (cached), and
+// Nesci events. Calendars are read live every time events are requested, and
 // a slow or broken calendar is skipped instead of holding up the page.
 // ────────────────────────────────────────────────────────────────────────────
 
@@ -277,7 +277,7 @@ async function readFeed(feed: FeedConfig, days: number): Promise<CalendarEntry[]
 export async function fetchFeedEntries(feed: Pick<FeedConfig, "kind" | "url">, days = 21): Promise<CalendarEntry[]> {
   const res = await fetch(feedUrl(feed, days), {
     headers: { "User-Agent": USER_AGENT },
-    next: { revalidate: 3600 },
+    cache: "no-store", // always fetch live
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

@@ -35,6 +35,9 @@ function removeDuplicates(events: Event[]) {
   return kept;
 }
 
+// Never serve a saved copy of this route: every request asks every source again.
+export const dynamic = "force-dynamic";
+
 // One slow or broken source should never empty the whole feed: if a source
 // fails or takes longer than 10 seconds, skip it and show the rest.
 async function safely(name: string, load: () => Promise<Event[]>): Promise<Event[]> {

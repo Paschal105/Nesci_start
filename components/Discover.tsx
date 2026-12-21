@@ -21,6 +21,9 @@ import { useAuth } from "@/lib/useAuth";
 import { ALL_INTEREST_IDS, CITIES, DEFAULT_LOCATION, INTERESTS, type InterestId } from "@/lib/interests";
 import type { Event } from "@/lib/types";
 
+// How often the event list refreshes itself while the page is open
+const REFRESH_MS = 5 * 60 * 1000;
+
 // The map library needs the browser, so skip it during server rendering
 const EventMap = dynamic(() => import("./EventMap"), {
   ssr: false,
@@ -79,11 +82,28 @@ export default function Discover() {
       days: String(days),
       interests: interests.join(","),
     });
-    fetch(`/api/events?${params}`)
-      .then((r) => r.json())
-      .then((data) => setEvents(data.events ?? []))
-      .catch(() => setEvents([]))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    // quiet = a background refresh: keep showing the current list while it loads
+    const load = (quiet: boolean) =>
+      fetch(`/api/events?${params}`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((data) => !cancelled && setEvents(data.events ?? []))
+        .catch(() => !cancelled && !quiet && setEvents([]))
+        .finally(() => !cancelled && setLoading(false));
+    load(false);
+
+    // Keep collecting while the page is open: every 5 minutes, and whenever
+    // the person comes back to the tab. Paused while the tab is hidden.
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") load(true);
+    }, REFRESH_MS);
+    const onVisible = () => document.visibilityState === "visible" && load(true);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [authLoading, location, interests, days]);
 
   function toggleInterest(id: InterestId) {
