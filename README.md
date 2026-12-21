@@ -191,7 +191,8 @@ Nesci combines several sources into one feed (`app/api/events/route.ts`), so it 
 |---|---|---|---|
 | Ticketmaster | `lib/ticketmaster.ts` | Concerts, sports, theatre | `TICKETMASTER_API_KEY` |
 | SeatGeek | `lib/seatgeek.ts` | More concerts, sports, comedy | Optional: `SEATGEEK_CLIENT_ID` (skipped if empty) |
-| Calendars | `lib/feeds.ts` + `lib/calendar.ts` | College, library, museum, venue and community calendars — free talks, career fairs, networking, arts | No |
+| Calendars | `lib/feeds.ts` + `lib/calendar.ts` | College, venue, gallery, business-district and community calendars (Clark, Holy Cross, Mechanics Hall, BU, Harvard Square, Downtown Brooklyn, Brooklyn Borough Hall, Queens, Lower Manhattan) — free talks, networking, local shows | No |
+| NYC Parks | `lib/nycparks.ts` | Free concerts, outdoor movies, fitness, tours and festivals in NYC parks (only when browsing near NYC) | No |
 | OpenStreetMap | `lib/osm.ts` | Restaurants | No |
 | Community | `lib/community.ts` | Events people post at `/submit` | No (uses Supabase) |
 
@@ -202,7 +203,7 @@ The same show listed on both Ticketmaster and SeatGeek is only shown once.
 **One broken source never empties the feed.** Each source is wrapped in `safely()` in the events route: if it errors or takes more than 10 seconds, it's skipped and the others still show.
 
 ### Adding a calendar
-1. Find the calendar link on the organisation's events page — look for **iCal**, **.ics**, **Subscribe** or **Add to calendar**. For college calendars run on Localist, the calendar's main address works.
+1. Find the calendar link on the organisation's events page — look for **iCal**, **.ics**, **Subscribe** or **Add to calendar**. For college calendars run on Localist, or WordPress sites whose calendar links end in `?ical=1` ("The Events Calendar" plugin), the site's main address works and gives more detail (venue map location, price).
 2. Test it: `npm run check-feed <link>` — it tells you whether Nesci can read it, which `kind` it is, and shows the next few events.
 3. Add an entry to the `FEEDS` list in `lib/feeds.ts` (instructions are at the top of that file).
 

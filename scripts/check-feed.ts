@@ -3,13 +3,14 @@
 // Usage:   npm run check-feed <calendar link>
 //
 // Tells you whether Nesci can read a calendar, which kind it is ("ics" or
-// "localist"), and shows the next few events — so you know what to put in
+// "localist" or "wordpress"), and shows the next few events — so you know what to put in
 // lib/feeds.ts before adding it.
 // ────────────────────────────────────────────────────────────────────────────
 
+import type { FeedConfig } from "../lib/feeds";
 import { fetchFeedEntries, guessCategory, type CalendarEntry } from "../lib/calendar";
 
-async function tryKind(kind: "ics" | "localist", url: string): Promise<CalendarEntry[] | null> {
+async function tryKind(kind: FeedConfig["kind"], url: string): Promise<CalendarEntry[] | null> {
   try {
     const entries = await fetchFeedEntries({ kind, url });
     return entries.length ? entries : null;
@@ -25,8 +26,8 @@ async function main() {
     process.exit(1);
   }
 
-  // Links ending in .ics are plain calendars; otherwise try Localist first
-  const order: ("ics" | "localist")[] = /\.ics($|\?)|^webcal:/i.test(url) ? ["ics"] : ["localist", "ics"];
+  // Links ending in .ics are plain calendars; otherwise try the richer kinds first
+  const order: FeedConfig["kind"][] = /\.ics($|\?)|^webcal:|[?&]ical=1/i.test(url) ? ["ics"] : ["wordpress", "localist", "ics"];
   for (const kind of order) {
     const entries = await tryKind(kind, url);
     if (!entries) continue;

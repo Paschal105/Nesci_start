@@ -78,7 +78,7 @@ function tzOffset(ts: number, timeZone: string) {
 }
 
 // "7 PM on Oct 24 in New York" → the exact moment in UTC
-function zonedTimeToDate(y: number, mo: number, d: number, h: number, mi: number, s: number, tzid?: string) {
+export function zonedTimeToDate(y: number, mo: number, d: number, h: number, mi: number, s: number, tzid?: string) {
   let timeZone = (tzid && WINDOWS_TZ[tzid]) || tzid || DEFAULT_TZ;
   try {
     new Intl.DateTimeFormat("en-US", { timeZone });
@@ -188,20 +188,102 @@ export function parseLocalist(data: { events?: { event: LocalistEvent }[] }): Ca
   });
 }
 
+// ── WordPress "The Events Calendar" ───────────────────────────────────────
+//
+// A very common plugin on venue, gallery, bar, theater and nonprofit websites.
+// Its built-in API gives each venue's address and map location and the price,
+// which plain .ics links often leave out.
+
+interface WordPressEvent {
+  id: number;
+  title: string;
+  description?: string;
+  url?: string;
+  utc_start_date?: string; // "2026-10-24 23:00:00"
+  all_day?: boolean;
+  cost?: string;
+  cost_details?: { values?: string[] };
+  venue?: { venue?: string; address?: string; city?: string; geo_lat?: number | string; geo_lng?: number | string } | unknown[];
+  categories?: { name: string }[];
+  tags?: { name: string }[];
+}
+
+// Titles and descriptions come with HTML in them
+function plainText(html = "") {
+  return html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&(apos|rsquo|lsquo);/g, "'")
+    .replace(/&(ldquo|rdquo);/g, '"')
+    .replace(/&(ndash|mdash);/g, "-")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&[a-z]+;/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function parseWordPress(data: { events?: WordPressEvent[] }): CalendarEntry[] {
+  return (data.events ?? []).map((event) => {
+    const venue = Array.isArray(event.venue) ? undefined : event.venue;
+    const m = event.utc_start_date?.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
+    const start = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])) : null;
+    const lat = Number(venue?.geo_lat);
+    const lng = Number(venue?.geo_lng);
+    const cost = (event.cost ?? "").trim();
+    const prices = event.cost_details?.values ?? [];
+    return {
+      uid: String(event.id),
+      title: plainText(event.title),
+      // All-day events are stored as midnight in the venue's time zone; the date is what matters
+      start,
+      allDay: !!event.all_day,
+      location: [venue?.venue, venue?.city].filter(Boolean).map((v) => plainText(v)).join(", ") || undefined,
+      description: plainText(event.description).slice(0, 300) || undefined,
+      url: event.url,
+      lat: lat || undefined,
+      lng: lng || undefined,
+      isFree: /^free/i.test(cost) || (prices.length > 0 && prices.every((v) => Number(v) === 0)),
+      tags: [...(event.categories ?? []), ...(event.tags ?? [])].map((c) => plainText(c.name)),
+    };
+  });
+}
+
 // ── Fetching ───────────────────────────────────────────────────────────────
 
+function feedUrl(feed: Pick<FeedConfig, "kind" | "url">, days: number) {
+  const base = feed.url.replace(/\/$/, "");
+  if (feed.kind === "localist") return `${base}/api/2/events?days=${days}&pp=100`;
+  if (feed.kind === "wordpress") {
+    const day = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: DEFAULT_TZ });
+    const now = Date.now();
+    return `${base}/wp-json/tribe/events/v1/events?per_page=50&start_date=${day(now)}&end_date=${day(now + days * 86400000)}`;
+  }
+  return feed.url.replace(/^webcal:/, "https:");
+}
+
+// Read a feed; for WordPress sites, fall back to their plain calendar link if the API is switched off
+async function readFeed(feed: FeedConfig, days: number): Promise<CalendarEntry[]> {
+  try {
+    return await fetchFeedEntries(feed, days);
+  } catch (err) {
+    if (!feed.icsFallback) throw err;
+    return fetchFeedEntries({ kind: "ics", url: feed.icsFallback }, days);
+  }
+}
+
 export async function fetchFeedEntries(feed: Pick<FeedConfig, "kind" | "url">, days = 21): Promise<CalendarEntry[]> {
-  const url =
-    feed.kind === "localist"
-      ? `${feed.url.replace(/\/$/, "")}/api/2/events?days=${days}&pp=100`
-      : feed.url.replace(/^webcal:/, "https:");
-  const res = await fetch(url, {
+  const res = await fetch(feedUrl(feed, days), {
     headers: { "User-Agent": USER_AGENT },
     next: { revalidate: 3600 },
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return feed.kind === "localist" ? parseLocalist(await res.json()) : parseIcs(await res.text());
+  if (feed.kind === "localist") return parseLocalist(await res.json());
+  if (feed.kind === "wordpress") return parseWordPress(await res.json());
+  return parseIcs(await res.text());
 }
 
 export async function fetchCalendarEvents(lat: number, lng: number, days: number): Promise<Event[]> {
@@ -213,7 +295,7 @@ export async function fetchCalendarEvents(lat: number, lng: number, days: number
   const perFeed = await Promise.all(
     nearby.map(async (feed) => {
       try {
-        const entries = await fetchFeedEntries(feed, days);
+        const entries = await readFeed(feed, days);
         return entries
           // Undated entries are kept; dated ones must fall inside the time window
           .filter((e) => !e.start || (e.start.getTime() >= now - (e.allDay ? 86400000 : 0) && e.start.getTime() <= end))

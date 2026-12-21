@@ -4,6 +4,7 @@ import { fetchSeatGeekEvents } from "@/lib/seatgeek";
 import { fetchCalendarEvents } from "@/lib/calendar";
 import { fetchRestaurants } from "@/lib/osm";
 import { fetchCommunityEvents } from "@/lib/community";
+import { fetchNycParksEvents } from "@/lib/nycparks";
 import { ALL_INTEREST_IDS, DEFAULT_LOCATION, isInterestId } from "@/lib/interests";
 import { eventTime, type Event } from "@/lib/types";
 
@@ -64,16 +65,17 @@ export async function GET(req: NextRequest) {
 
   // Only call the sources the user actually cares about, all at the same time
   const wantsTicketed = ["music", "sports", "arts", "free"].some((i) => interests.has(i as never));
-  const [community, calendars, ticketmaster, seatgeek, dining] = await Promise.all([
+  const [community, calendars, parks, ticketmaster, seatgeek, dining] = await Promise.all([
     safely("community", () => fetchCommunityEvents(lat, lng, days)),
     safely("calendars", () => fetchCalendarEvents(lat, lng, days)),
+    safely("nyc parks", () => fetchNycParksEvents(lat, lng, days)),
     wantsTicketed ? safely("ticketmaster", () => fetchNearbyEvents(lat, lng, days)) : [],
     wantsTicketed ? safely("seatgeek", () => fetchSeatGeekEvents(lat, lng, days)) : [],
     interests.has("dining") ? safely("restaurants", () => fetchRestaurants(lat, lng)) : [],
   ]);
 
   // An event matches if its category was picked, or it's free and "free" was picked
-  const events = removeDuplicates([...community, ...calendars, ...ticketmaster, ...seatgeek, ...dining])
+  const events = removeDuplicates([...community, ...calendars, ...parks, ...ticketmaster, ...seatgeek, ...dining])
     .filter((e) => interests.has(e.category) || (interests.has("free") && e.isFree))
     // Soonest first; events without a date (and restaurants) at the end
     .sort((a, b) => eventTime(a) - eventTime(b));
