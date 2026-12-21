@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/lib/useAuth";
+import { refreshProfile, useAuth } from "@/lib/useAuth";
 import { INTERESTS, type InterestId } from "@/lib/interests";
 
 export default function OnboardingPage() {
@@ -33,6 +33,8 @@ export default function OnboardingPage() {
     setPicked((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
   }
 
+  const firstTime = !profile?.interests?.length;
+
   async function save() {
     if (!user) return;
     setSaving(true);
@@ -44,7 +46,9 @@ export default function OnboardingPage() {
       setError(error.message);
       return;
     }
-    router.push("/");
+    await refreshProfile();
+    // First time through: carry on to the "About you" questions
+    router.push(firstTime ? "/profile?welcome=1" : "/");
   }
 
   return (
@@ -80,7 +84,7 @@ export default function OnboardingPage() {
         disabled={!picked.length || saving}
         className="mt-6 w-full rounded-lg bg-brand py-3 font-semibold text-white shadow-md shadow-brand/20 disabled:opacity-40"
       >
-        {saving ? "Saving…" : "Show me what's happening"}
+        {saving ? "Saving…" : firstTime ? "Next" : "Save"}
       </button>
     </div>
   );

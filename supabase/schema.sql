@@ -62,3 +62,31 @@ drop policy if exists "Signed-in users submit events" on public.community_events
 create policy "Signed-in users submit events" on public.community_events
   for insert to authenticated
   with check (submitted_by = auth.uid() and approved = false);
+
+-- ── "About you" (all optional, private: only the user can read their row) ──
+alter table public.profiles add column if not exists goals text[] not null default '{}';
+alter table public.profiles add column if not exists relationship text;
+alter table public.profiles add column if not exists faith text;
+alter table public.profiles add column if not exists five_year_vision text;
+
+-- ── Saved events ──
+-- A copy of the event is kept, because events come from outside sources.
+-- status: 'saved' → asked "still going?" the day before → 'going' or 'not_going'
+create table if not exists public.saved_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  event_id text not null,
+  event jsonb not null,
+  event_date timestamptz, -- empty when the event has no date yet
+  status text not null default 'saved' check (status in ('saved', 'going', 'not_going')),
+  created_at timestamptz not null default now(),
+  unique (user_id, event_id)
+);
+
+alter table public.saved_events enable row level security;
+
+drop policy if exists "Users manage own saved events" on public.saved_events;
+create policy "Users manage own saved events" on public.saved_events
+  for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());

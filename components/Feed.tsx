@@ -1,0 +1,207 @@
+// ─── COMPONENT: Feed (For You) ──────────────────────────────────────────────
+//
+// Full-screen event cards you swipe through one at a time, ranked for the
+// person by lib/recommend.ts. Each card says why it was picked.
+// ────────────────────────────────────────────────────────────────────────────
+
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import SaveButton from "./SaveButton";
+import { useAuth } from "@/lib/useAuth";
+import { recommend } from "@/lib/recommend";
+import { ALL_INTEREST_IDS, CITIES, DEFAULT_LOCATION, INTERESTS } from "@/lib/interests";
+import { eventWhen, type Event } from "@/lib/types";
+
+const REFRESH_MS = 5 * 60 * 1000;
+
+// Cards without a photo get a warm gradient by category
+const GRADIENT: Record<string, string> = {
+  dining: "from-[#D9532C] to-[#7A2E16]",
+  networking: "from-[#0E8A7E] to-[#0B3D38]",
+  underground: "from-[#3B2A4A] to-[#120C18]",
+  free: "from-[#2E8B57] to-[#123D26]",
+  music: "from-[#C2185B] to-[#4A0A24]",
+  sports: "from-[#1E63B5] to-[#0B2647]",
+  arts: "from-[#B8860B] to-[#4D3804]",
+};
+
+function directionsUrl(e: Event) {
+  return `https://www.openstreetmap.org/?mlat=${e.lat}&mlon=${e.lng}#map=17/${e.lat}/${e.lng}`;
+}
+
+async function share(e: Event) {
+  const text = `${e.name} — ${eventWhen(e)} at ${e.venue}`;
+  try {
+    if (navigator.share) await navigator.share({ title: e.name, text, url: e.url });
+    else await navigator.clipboard.writeText(e.url ? `${text}\n${e.url}` : text);
+  } catch {
+    // person closed the share sheet
+  }
+}
+
+export default function Feed() {
+  const { user, profile, loading: authLoading } = useAuth();
+  const [location, setLocation] = useState(DEFAULT_LOCATION);
+  const [events, setEvents] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition((pos) =>
+      setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "Near you" })
+    );
+  }, []);
+
+  // Ask for every kind of event; the ranking decides what comes first
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams({
+      lat: String(location.lat),
+      lng: String(location.lng),
+      days: "21",
+      interests: ALL_INTEREST_IDS.join(","),
+    });
+    const load = (quiet: boolean) => {
+      if (!quiet) setLoading(true);
+      fetch(`/api/events?${params}`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((data) => !cancelled && setEvents(data.events ?? []))
+        .catch(() => !cancelled && !quiet && setEvents([]))
+        .finally(() => !cancelled && setLoading(false));
+    };
+    load(false);
+    const timer = setInterval(() => document.visibilityState === "visible" && load(true), REFRESH_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [location]);
+
+  const ranked = useMemo(
+    // Restaurants only show up for people who picked dining
+    () =>
+      recommend(
+        events.filter((e) => e.source !== "osm" || profile?.interests?.includes("dining")),
+        profile
+      ),
+    [events, profile]
+  );
+
+  const noProfile = !authLoading && (!user || !profile?.goals?.length);
+
+  return (
+    <div className="fixed inset-x-0 top-16 bottom-0 bg-black">
+      {/* City switcher, floating over the cards */}
+      <div className="absolute top-3 inset-x-0 z-20 flex justify-center gap-2 px-3 pointer-events-none">
+        {CITIES.map((c) => (
+          <button
+            key={c.label}
+            onClick={() => setLocation(c)}
+            className={`pointer-events-auto rounded-full px-3 py-1 text-xs font-semibold backdrop-blur transition-colors ${
+              location.label === c.label ? "bg-white text-ink" : "bg-black/40 text-white hover:bg-black/60"
+            }`}
+          >
+            {c.label.split(",")[0]}
+          </button>
+        ))}
+      </div>
+
+      <div className="h-full overflow-y-scroll snap-y snap-mandatory overscroll-contain [scrollbar-width:none]" data-testid="feed">
+        {loading && (
+          <div className="h-full flex items-center justify-center text-white/70 text-sm animate-pulse">
+            Finding things to do…
+          </div>
+        )}
+
+        {!loading && !ranked.length && (
+          <div className="h-full flex flex-col items-center justify-center text-white/80 text-sm px-8 text-center gap-3">
+            <p>Nothing coming up here right now.</p>
+            <p>Try another city above.</p>
+          </div>
+        )}
+
+        {!loading &&
+          ranked.map(({ event, reasons }, i) => {
+            const interest = INTERESTS.find((x) => x.id === event.category);
+            return (
+              <article
+                key={event.id}
+                className="relative h-full w-full snap-start snap-always overflow-hidden"
+                data-testid="feed-card"
+              >
+                {event.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={event.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" loading={i < 2 ? "eager" : "lazy"} />
+                ) : (
+                  <div className={`absolute inset-0 bg-gradient-to-b ${GRADIENT[event.category] ?? GRADIENT.arts}`}>
+                    <span className="absolute top-1/4 left-1/2 -translate-x-1/2 text-[120px] opacity-30 select-none">
+                      {interest?.emoji}
+                    </span>
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
+
+                {/* Actions, right side */}
+                <div className="absolute right-3 bottom-28 z-20 flex flex-col items-center gap-6 text-white">
+                  <SaveButton event={event} big />
+                  <a href={directionsUrl(event)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1">
+                    <span className="text-3xl drop-shadow">📍</span>
+                    <span className="text-xs font-semibold drop-shadow">Map</span>
+                  </a>
+                  <button onClick={() => share(event)} className="flex flex-col items-center gap-1">
+                    <span className="text-3xl drop-shadow">↗️</span>
+                    <span className="text-xs font-semibold drop-shadow">Share</span>
+                  </button>
+                </div>
+
+                {/* Details, bottom */}
+                <div className="absolute inset-x-0 bottom-0 z-10 p-5 pr-20 text-white">
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs backdrop-blur">
+                      {interest?.emoji} {interest?.label}
+                    </span>
+                    {event.isFree && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold">FREE</span>}
+                  </div>
+                  <h2 className="text-2xl font-bold leading-tight drop-shadow">{event.name}</h2>
+                  <p className={`mt-1 text-sm ${event.date ? "text-[#FFD2BF] font-semibold" : "text-white/70 italic"}`}>
+                    {eventWhen(event)}
+                  </p>
+                  <p className="text-sm text-white/85">{event.venue}</p>
+                  {event.description && event.source !== "osm" && (
+                    <p className="mt-2 text-sm text-white/75 line-clamp-2">{event.description}</p>
+                  )}
+                  {reasons.length > 0 && (
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {reasons.map((r) => (
+                        <li key={r} className="rounded-full bg-brand/90 px-2.5 py-0.5 text-xs font-medium">
+                          ✨ {r}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-3 flex items-center gap-4 text-sm">
+                    {event.url && (
+                      <a href={event.url} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">
+                        Details & tickets
+                      </a>
+                    )}
+                    <span className="text-white/50 text-xs">{event.sourceName ?? ""}</span>
+                  </div>
+                  {i === 0 && <p className="mt-4 text-center text-xs text-white/60 animate-bounce">Swipe up for more ↑</p>}
+                  {i === 0 && noProfile && (
+                    <Link
+                      href={user ? "/profile" : "/login"}
+                      className="mt-2 block text-center text-xs text-white/80 underline underline-offset-2"
+                    >
+                      {user ? "Add your goals to get better picks" : "Sign in to get picks made for you"}
+                    </Link>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+      </div>
+    </div>
+  );
+}

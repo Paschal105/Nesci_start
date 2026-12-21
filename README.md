@@ -211,6 +211,13 @@ Calendars only appear for people browsing within ~25 miles of the calendar's `lo
 
 ---
 
+## Profile, recommendations, For You and Saved
+
+- **Profile (`/profile`)** — after the interests quiz, people can add their goals, relationship status, relationship with God and where they see themselves in 5 years. All optional and private (row-level security: only the owner can read it).
+- **Recommendations (`lib/recommend.ts`)** — each event is scored against the profile: interests, goal keywords, faith, relationship and themes picked out of the 5-year answer, plus a boost for things happening soon. Each card shows *why* it was picked. The words matched for each answer live in `lib/profileOptions.ts` — edit them to tune results.
+- **For You (`/feed`)** — full-screen cards, swipe up for the next, ranked by the recommendations. Save, map and share buttons on each card.
+- **Saved (`/saved`)** — tap 🤍 anywhere to save. From about a day before a saved event, Nesci asks "Are you still going?" the next time the person opens the app (`components/StillGoingPrompt.tsx`); the answer is stored as going / not going.
+
 ## Setting Up the Database (once)
 
 Open your Supabase project → **SQL Editor**, paste in all of `supabase/schema.sql`, and click **Run**. That creates:

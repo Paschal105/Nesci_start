@@ -9,6 +9,7 @@
 
 import { eventWhen, type Event } from "@/lib/types";
 import { INTERESTS } from "@/lib/interests";
+import SaveButton from "./SaveButton";
 
 interface Props {
   events: Event[];
@@ -58,9 +59,12 @@ export default function EventList({ events, loading, selected, onSelect }: Props
             onClick={() => onSelect(event)}
             className={`p-4 hover:bg-sand transition-colors cursor-pointer group ${isSelected ? "bg-sand" : ""}`}
           >
-            <p className="text-sm font-medium text-ink group-hover:text-accent transition-colors line-clamp-1">
-              {interest?.emoji} {event.name}
-            </p>
+            <div className="flex items-start gap-2">
+              <p className="flex-1 text-sm font-medium text-ink group-hover:text-accent transition-colors line-clamp-1">
+                {interest?.emoji} {event.name}
+              </p>
+              {event.source !== "osm" && <SaveButton event={event} />}
+            </div>
             <p className="text-xs text-muted mt-0.5 line-clamp-1">{event.venue}</p>
             <div className="flex items-center gap-2 mt-1">
               <span className={`text-xs ${event.date ? "text-brand" : "text-muted italic"}`}>{eventWhen(event)}</span>

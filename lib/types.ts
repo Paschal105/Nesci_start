@@ -55,4 +55,19 @@ export interface Profile {
   id: string;
   interests: InterestId[];
   home_city: string | null;
+  // "About you" — optional, private to the user, used only for recommendations
+  goals: string[];
+  relationship: string | null; // see RELATIONSHIP_OPTIONS in lib/profileOptions.ts
+  faith: string | null; // see FAITH_OPTIONS
+  five_year_vision: string | null;
+}
+
+// A row in the Supabase "saved_events" table
+export interface SavedEvent {
+  id: string;
+  event_id: string;
+  event: Event; // a copy of the event as it was when saved
+  event_date: string | null;
+  status: "saved" | "going" | "not_going";
+  created_at: string;
 }

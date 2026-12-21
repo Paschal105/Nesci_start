@@ -12,6 +12,7 @@ import { useEffect, useRef } from "react";
 import Map, { Marker, NavigationControl, Popup, type MapRef } from "react-map-gl/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { eventWhen, type Event } from "@/lib/types";
+import SaveButton from "./SaveButton";
 
 const MAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
@@ -73,7 +74,10 @@ export default function EventMap({ center, events, selected, onSelect }: Props) 
           closeOnClick={false}
         >
           <div className="text-ink max-w-[220px]">
-            <p className="font-semibold text-sm">{selected.name}</p>
+            <div className="flex items-start gap-2">
+              <p className="flex-1 font-semibold text-sm">{selected.name}</p>
+              {selected.source !== "osm" && <SaveButton event={selected} />}
+            </div>
             <p className="text-xs text-muted mt-1">{selected.venue}</p>
             <p className="text-xs text-muted">{eventWhen(selected)}</p>
             {selected.description && <p className="text-xs text-ink mt-1">{selected.description}</p>}
