@@ -30,7 +30,14 @@ export default function LoginPage() {
 
     setBusy(false);
     if (error) {
-      setMessage(error.message);
+      // "Failed to fetch" = the browser never reached Supabase. Say where it tried.
+      const unreachable = /failed to fetch|network|load failed/i.test(error.message);
+      setMessage(
+        unreachable
+          ? `Couldn't reach the database at ${process.env.NEXT_PUBLIC_SUPABASE_URL || "(no NEXT_PUBLIC_SUPABASE_URL set)"}. ` +
+              "Check that address in .env.local, restart npm run dev, and turn off ad blockers for this page."
+          : error.message
+      );
       return;
     }
 
