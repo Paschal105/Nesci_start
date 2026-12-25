@@ -12,9 +12,29 @@ import SaveButton from "./SaveButton";
 import { useAuth } from "@/lib/useAuth";
 import { recommend } from "@/lib/recommend";
 import { ALL_INTEREST_IDS, CITIES, DEFAULT_LOCATION, INTERESTS } from "@/lib/interests";
-import { eventWhen, type Event } from "@/lib/types";
+import { eventTime, eventWhen, type Event } from "@/lib/types";
 
 const REFRESH_MS = 5 * 60 * 1000;
+
+// Each tab is its own swipe feed. Events are fetched once (3 weeks) and split here,
+// so switching tabs is instant.
+const TABS = [
+  { id: "today", label: "Today" },
+  { id: "week", label: "This week" },
+  { id: "3weeks", label: "Next 3 weeks" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+
+function inTab(e: Event, tab: TabId, now: number) {
+  if (e.source === "osm") return true; // restaurants are open any day
+  if (tab === "3weeks") return true; // includes events whose date isn't announced yet
+  const t = eventTime(e);
+  if (t === Infinity) return false;
+  if (tab === "week") return t <= now + 7 * 24 * 60 * 60 * 1000;
+  const endOfToday = new Date(now);
+  endOfToday.setHours(23, 59, 59, 999);
+  return t <= endOfToday.getTime();
+}
 
 // Cards without a photo get a warm gradient by category
 const GRADIENT: Record<string, string> = {
@@ -46,6 +66,7 @@ export default function Feed() {
   const [location, setLocation] = useState(DEFAULT_LOCATION);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<TabId>("today");
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition((pos) =>
@@ -82,18 +103,37 @@ export default function Feed() {
     // Restaurants only show up for people who picked dining
     () =>
       recommend(
-        events.filter((e) => e.source !== "osm" || profile?.interests?.includes("dining")),
+        events.filter(
+          (e) => (e.source !== "osm" || profile?.interests?.includes("dining")) && inTab(e, tab, Date.now())
+        ),
         profile
       ),
-    [events, profile]
+    [events, profile, tab]
   );
 
   const noProfile = !authLoading && (!user || !profile?.goals?.length);
 
   return (
     <div className="fixed inset-x-0 top-16 bottom-0 bg-black">
-      {/* City switcher, floating over the cards */}
-      <div className="absolute top-3 inset-x-0 z-20 flex justify-center gap-2 px-3 pointer-events-none">
+      {/* Time tabs, floating over the cards */}
+      <div className="absolute top-2 inset-x-0 z-20 flex justify-center gap-5 px-3 pointer-events-none" role="tablist">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`pointer-events-auto pb-1 text-sm font-semibold drop-shadow transition-colors border-b-2 ${
+              tab === t.id ? "text-white border-white" : "text-white/60 border-transparent hover:text-white/90"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* City switcher */}
+      <div className="absolute top-11 inset-x-0 z-20 flex justify-center gap-2 px-3 pointer-events-none">
         {CITIES.map((c) => (
           <button
             key={c.label}
@@ -107,7 +147,12 @@ export default function Feed() {
         ))}
       </div>
 
-      <div className="h-full overflow-y-scroll snap-y snap-mandatory overscroll-contain [scrollbar-width:none]" data-testid="feed">
+      {/* key: start each tab / city back at the first card */}
+      <div
+        key={`${tab}-${location.label}`}
+        className="h-full overflow-y-scroll snap-y snap-mandatory overscroll-contain [scrollbar-width:none]"
+        data-testid="feed"
+      >
         {loading && (
           <div className="h-full flex items-center justify-center text-white/70 text-sm animate-pulse">
             Finding things to do…
@@ -116,8 +161,8 @@ export default function Feed() {
 
         {!loading && !ranked.length && (
           <div className="h-full flex flex-col items-center justify-center text-white/80 text-sm px-8 text-center gap-3">
-            <p>Nothing coming up here right now.</p>
-            <p>Try another city above.</p>
+            <p>{tab === "today" ? "Nothing else on today here." : "Nothing coming up here right now."}</p>
+            <p>{tab === "3weeks" ? "Try another city above." : "Try a longer time above, or another city."}</p>
           </div>
         )}
 
