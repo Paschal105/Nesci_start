@@ -74,6 +74,14 @@ export const FEEDS: FeedConfig[] = [
     location: { lat: 42.265, lng: -71.8005 },
     category: "music",
   },
+  {
+    name: "EcoTarium",
+    kind: "wordpress",
+    url: "https://ecotarium.org",
+    icsFallback: "https://ecotarium.org/events/list/?ical=1",
+    location: { lat: 42.2768, lng: -71.7633 },
+    category: "arts",
+  },
 
   // ── Boston & Cambridge ──
   {
@@ -90,6 +98,50 @@ export const FEEDS: FeedConfig[] = [
     icsFallback: "https://harvardsquare.com/events/list/?ical=1",
     location: { lat: 42.3732, lng: -71.1189 },
     category: "arts",
+  },
+  {
+    name: "MIT",
+    kind: "localist",
+    url: "https://calendar.mit.edu",
+    location: { lat: 42.3601, lng: -71.0942 },
+    category: "networking",
+  },
+  {
+    name: "Northeastern",
+    kind: "localist",
+    url: "https://calendar.northeastern.edu",
+    location: { lat: 42.3398, lng: -71.0892 },
+    category: "networking",
+  },
+  {
+    name: "Boston College",
+    kind: "localist",
+    url: "https://events.bc.edu",
+    location: { lat: 42.3355, lng: -71.1685 },
+    category: "networking",
+  },
+  {
+    name: "Tufts",
+    kind: "localist",
+    url: "https://events.tufts.edu",
+    location: { lat: 42.4075, lng: -71.119 },
+    category: "networking",
+  },
+  {
+    name: "ABCD Boston",
+    kind: "wordpress",
+    url: "https://bostonabcd.org",
+    icsFallback: "https://bostonabcd.org/events/list/?ical=1",
+    location: { lat: 42.3514, lng: -71.0617 },
+    category: "free",
+  },
+  {
+    name: "Bikes Not Bombs",
+    kind: "wordpress",
+    url: "https://bikesnotbombs.org",
+    icsFallback: "https://bikesnotbombs.org/calendar/list/?ical=1",
+    location: { lat: 42.311, lng: -71.1105 },
+    category: "sports",
   },
 
   // ── New York ──
@@ -125,5 +177,20 @@ export const FEEDS: FeedConfig[] = [
     icsFallback: "https://lmcc.net/events/list/?ical=1",
     location: { lat: 40.7075, lng: -74.0113 },
     category: "arts",
+  },
+  {
+    name: "NYU",
+    kind: "ics",
+    url: "https://events.nyu.edu/live/ical/events",
+    location: { lat: 40.7295, lng: -73.9965 },
+    category: "networking",
+  },
+  {
+    name: "Fordham",
+    kind: "wordpress",
+    url: "https://now.fordham.edu",
+    icsFallback: "https://now.fordham.edu/events/list/?ical=1",
+    location: { lat: 40.8615, lng: -73.8855 },
+    category: "networking",
   },
 ];
