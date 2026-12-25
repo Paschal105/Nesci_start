@@ -8,6 +8,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
 import { setSavedStatus, useSaved } from "@/lib/useSaved";
 import { eventWhen, type SavedEvent } from "@/lib/types";
@@ -27,6 +28,7 @@ export function needsAnswer(rows: SavedEvent[], now: number) {
 export default function StillGoingPrompt() {
   const { user, loading } = useAuth();
   const { saved } = useSaved(user?.id, loading);
+  const pathname = usePathname();
   const [now, setNow] = useState(() => Date.now());
   const [later, setLater] = useState<string[]>([]); // "Ask me later" for this visit
   const [busy, setBusy] = useState(false);
@@ -38,7 +40,9 @@ export default function StillGoingPrompt() {
   }, []);
 
   const next = needsAnswer(saved, now).find((r) => !later.includes(r.event_id));
-  if (!user || !next) return null;
+  // Not while someone is signing up or filling in the quiz / profile
+  const settingUp = ["/login", "/onboarding", "/profile"].includes(pathname);
+  if (!user || !next || settingUp) return null;
 
   const t = Date.parse(next.event_date!);
   const today = new Date(t).toDateString() === new Date(now).toDateString();
