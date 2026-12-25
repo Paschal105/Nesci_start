@@ -67,6 +67,7 @@ export default function Feed() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<TabId>("today");
+  const [nudge, setNudge] = useState(false);
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition((pos) =>
@@ -111,6 +112,9 @@ export default function Feed() {
     [events, profile, tab]
   );
 
+  // Guests get Today only; the longer views are for members
+  const locked = !authLoading && !user;
+
   const noProfile = !authLoading && (!user || !profile?.goals?.length);
 
   return (
@@ -122,15 +126,35 @@ export default function Feed() {
             key={t.id}
             role="tab"
             aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
+            onClick={() => (locked && t.id !== "today" ? setNudge(true) : setTab(t.id))}
             className={`pointer-events-auto pb-1 text-sm font-semibold drop-shadow transition-colors border-b-2 ${
               tab === t.id ? "text-white border-white" : "text-white/60 border-transparent hover:text-white/90"
             }`}
           >
+            {locked && t.id !== "today" ? "🔒 " : ""}
             {t.label}
           </button>
         ))}
       </div>
+
+      {nudge && (
+        <div
+          data-testid="signup-nudge"
+          className="absolute top-20 inset-x-4 z-30 rounded-xl bg-white p-4 text-sm text-ink shadow-2xl"
+          role="status"
+        >
+          <p className="font-semibold">See what&apos;s on this week and beyond</p>
+          <p className="mt-1 text-muted">Sign up free to unlock This week, Next 3 weeks and picks made for you.</p>
+          <div className="mt-3 flex gap-2">
+            <Link href="/login" className="flex-1 rounded-lg bg-brand py-2 text-center font-semibold text-white">
+              Sign up free
+            </Link>
+            <button onClick={() => setNudge(false)} className="flex-1 rounded-lg border border-line py-2 font-semibold">
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* City switcher */}
       <div className="absolute top-11 inset-x-0 z-20 flex justify-center gap-2 px-3 pointer-events-none">
