@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/useAuth";
 const LINKS = [
   { href: "/", icon: "🗺️", label: "Map" },
   { href: "/feed", icon: "✨", label: "For You" },
-  { href: "/saved", icon: "❤️", label: "Saved", signedIn: true },
+  { href: "/saved", icon: "❤️", label: "Saved" },
   { href: "/submit", icon: "➕", label: "Share an event", signedIn: true },
   { href: "/profile", icon: "👤", label: "Profile", signedIn: true },
 ];

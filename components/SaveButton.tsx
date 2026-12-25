@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
 import { saveEvent, unsaveEvent, useSaved } from "@/lib/useSaved";
 import type { Event } from "@/lib/types";
 
-// Heart button. Signed-out people are sent to sign in first.
+// Heart button. Works for guests too (kept in the browser until they sign up).
 export default function SaveButton({ event, big = false }: { event: Event; big?: boolean }) {
-  const router = useRouter();
   const { user, loading } = useAuth();
   const { isSaved } = useSaved(user?.id, loading);
   const [busy, setBusy] = useState(false);
@@ -16,7 +14,6 @@ export default function SaveButton({ event, big = false }: { event: Event; big?:
 
   async function toggle(e: React.MouseEvent) {
     e.stopPropagation(); // don't also select the card underneath
-    if (!user) return router.push("/login");
     setBusy(true);
     try {
       await (saved ? unsaveEvent(event.id) : saveEvent(event));

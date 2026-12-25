@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { migrateGuestData } from "@/lib/guest";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,6 +49,8 @@ export default function LoginPage() {
       return;
     }
 
+    // Anything they did as a guest (quiz, profile, saved events) goes into the account first
+    await migrateGuestData(data.session.user);
     const { data: profile } = await supabase
       .from("profiles")
       .select("interests")

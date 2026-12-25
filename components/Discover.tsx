@@ -110,8 +110,13 @@ export default function Discover() {
     setInterests((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
   }
 
+  // Filters are for members: guests see everything nearby, unfiltered
+  const locked = !authLoading && !user;
+  const [nudge, setNudge] = useState(false);
+
   async function searchCity(e: React.FormEvent) {
     e.preventDefault();
+    if (locked) return setNudge(true);
     if (!cityQuery.trim()) return;
     setCityError(null);
     const res = await fetch(`/api/geocode?q=${encodeURIComponent(cityQuery)}`);
@@ -132,7 +137,9 @@ export default function Discover() {
             <input
               value={cityQuery}
               onChange={(e) => setCityQuery(e.target.value)}
-              placeholder="Search another city…"
+              onFocus={() => locked && setNudge(true)}
+              readOnly={locked}
+              placeholder={locked ? "🔒 Search another city…" : "Search another city…"}
               className="w-48 rounded-lg bg-sand border border-line px-3 py-1.5 text-sm outline-none focus:border-brand"
             />
           </form>
@@ -157,11 +164,12 @@ export default function Discover() {
             {WINDOWS.map((w) => (
               <button
                 key={w.days}
-                onClick={() => setDays(w.days)}
+                onClick={() => (locked ? setNudge(true) : setDays(w.days))}
                 className={`rounded-full px-3 py-1 text-xs ${
                   days === w.days ? "bg-accent text-white font-semibold" : "bg-sand text-muted hover:text-accent"
-                }`}
+                } ${locked && days !== w.days ? "opacity-50" : ""}`}
               >
+                {locked && days !== w.days ? "🔒 " : ""}
                 {w.label}
               </button>
             ))}
@@ -174,21 +182,27 @@ export default function Discover() {
             return (
               <button
                 key={i.id}
-                onClick={() => toggleInterest(i.id)}
+                onClick={() => (locked ? setNudge(true) : toggleInterest(i.id))}
                 className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                  on ? "border-brand text-ink bg-sand" : "border-line text-muted"
+                  locked ? "border-line text-muted opacity-60" : on ? "border-brand text-ink bg-sand" : "border-line text-muted"
                 }`}
               >
-                {i.emoji} {i.label}
+                {locked ? "🔒" : i.emoji} {i.label}
               </button>
             );
           })}
         </div>
 
-        {!authLoading && !user && (
-          <p className="text-xs text-muted">
-            <Link href="/login" className="text-brand hover:underline">Create an account</Link> to save
-            what you&apos;re into.
+        {locked && (
+          <p
+            data-testid="signup-nudge"
+            className={`text-xs rounded-lg px-3 py-2 transition-colors ${nudge ? "bg-brand text-white" : "bg-sand text-ink"}`}
+          >
+            🔒 You&apos;re browsing as a guest.{" "}
+            <Link href="/login" className="font-semibold underline">
+              Sign up free
+            </Link>{" "}
+            to filter by interest and time, search any city, and get picks made for you.
           </p>
         )}
       </div>

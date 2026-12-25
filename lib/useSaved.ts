@@ -1,13 +1,16 @@
 // ─── HOOK: useSaved ─────────────────────────────────────────────────────────
 //
-// The signed-in user's saved events. All components share one copy, so
-// saving on the map, in For You or on the Saved page updates everywhere.
+// Saved events — in the account when signed in, otherwise in this browser
+// (moved into the account on sign-up, see lib/guest.ts). All components share
+// one copy, so saving on the map, in For You or on the Saved page updates everywhere.
 // ────────────────────────────────────────────────────────────────────────────
 
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
+import { getAuthState } from "./useAuth";
+import { readGuestSaved, writeGuestSaved } from "./guest";
 import { eventTime, type Event, type SavedEvent } from "./types";
 
 let rows: SavedEvent[] = [];
@@ -24,7 +27,7 @@ async function load(userId: string | null) {
   if (loadedFor === userId && ready) return;
   loadedFor = userId;
   if (!userId) {
-    rows = [];
+    rows = readGuestSaved();
     ready = true;
     return emit();
   }
@@ -41,28 +44,44 @@ function eventDate(event: Event) {
   return t === Infinity ? null : new Date(t).toISOString();
 }
 
+const signedIn = () => !!getAuthState().user;
+
 export async function saveEvent(event: Event) {
-  const { data, error } = await supabase
-    .from("saved_events")
-    .upsert({ event_id: event.id, event, event_date: eventDate(event), status: "saved" }, { onConflict: "user_id,event_id" })
-    .select()
-    .single();
-  if (error) throw error;
-  rows = [...rows.filter((r) => r.event_id !== event.id), data as SavedEvent];
+  let row: SavedEvent;
+  if (signedIn()) {
+    const { data, error } = await supabase
+      .from("saved_events")
+      .upsert({ event_id: event.id, event, event_date: eventDate(event), status: "saved" }, { onConflict: "user_id,event_id" })
+      .select()
+      .single();
+    if (error) throw error;
+    row = data as SavedEvent;
+  } else {
+    const now = new Date().toISOString();
+    row = { id: `guest-${event.id}`, event_id: event.id, event, event_date: eventDate(event), status: "saved", created_at: now };
+  }
+  rows = [...rows.filter((r) => r.event_id !== event.id), row];
+  if (!signedIn()) writeGuestSaved(rows);
   emit();
 }
 
 export async function unsaveEvent(eventId: string) {
-  const { error } = await supabase.from("saved_events").delete().eq("event_id", eventId);
-  if (error) throw error;
+  if (signedIn()) {
+    const { error } = await supabase.from("saved_events").delete().eq("event_id", eventId);
+    if (error) throw error;
+  }
   rows = rows.filter((r) => r.event_id !== eventId);
+  if (!signedIn()) writeGuestSaved(rows);
   emit();
 }
 
 export async function setSavedStatus(eventId: string, status: SavedEvent["status"]) {
-  const { error } = await supabase.from("saved_events").update({ status }).eq("event_id", eventId);
-  if (error) throw error;
+  if (signedIn()) {
+    const { error } = await supabase.from("saved_events").update({ status }).eq("event_id", eventId);
+    if (error) throw error;
+  }
   rows = rows.map((r) => (r.event_id === eventId ? { ...r, status } : r));
+  if (!signedIn()) writeGuestSaved(rows);
   emit();
 }
 

@@ -3,9 +3,7 @@
 
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
 import { setSavedStatus, unsaveEvent, useSaved } from "@/lib/useSaved";
 import { eventWhen, type SavedEvent } from "@/lib/types";
@@ -53,13 +51,9 @@ function Row({ row }: { row: SavedEvent }) {
 }
 
 export default function SavedPage() {
-  const router = useRouter();
   const { user, loading } = useAuth();
   const { saved, ready } = useSaved(user?.id, loading);
 
-  useEffect(() => {
-    if (!loading && !user) router.replace("/login");
-  }, [loading, user, router]);
 
   const now = Date.now() - 6 * 60 * 60 * 1000; // keep tonight's events in "Upcoming" a while
   const byDate = (a: SavedEvent, b: SavedEvent) =>
@@ -71,6 +65,15 @@ export default function SavedPage() {
     <div className="pt-24 px-4 pb-16 max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold text-brand">Saved</h1>
       <p className="text-sm text-muted mt-1">The day before each one, Nesci will ask if you&apos;re still going.</p>
+      {!loading && !user && saved.length > 0 && (
+        <p className="mt-3 rounded-lg bg-sand p-3 text-sm text-ink">
+          These are saved on this device only.{" "}
+          <Link href="/login" className="font-semibold text-brand underline">
+            Create an account
+          </Link>{" "}
+          to keep them — they&apos;ll move over automatically.
+        </p>
+      )}
 
       {ready && !saved.length && (
         <p className="mt-8 text-sm text-muted">
