@@ -147,13 +147,16 @@ export default function Discover() {
             <button
               key={city.label}
               onClick={() => {
+                // Guests stay in one place: where they are (or Worcester)
+                if (locked && location.label !== city.label) return setNudge(true);
                 setLocation(city);
                 setSelected(null);
               }}
               className={`rounded-full px-3 py-1 text-xs ${
                 location.label === city.label ? "bg-brand text-white font-semibold" : "bg-sand text-muted hover:text-brand"
-              }`}
+              } ${locked && location.label !== city.label ? "opacity-60" : ""}`}
             >
+              {locked && location.label !== city.label ? "🔒 " : ""}
               {city.label.split(",")[0]}
             </button>
           ))}
@@ -202,7 +205,7 @@ export default function Discover() {
             <Link href="/login" className="font-semibold underline">
               Sign up free
             </Link>{" "}
-            to filter by interest and time, search any city, and get picks made for you.
+            to filter by interest and time, explore other cities, and get picks made for you.
           </p>
         )}
       </div>

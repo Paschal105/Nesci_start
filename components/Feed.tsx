@@ -143,8 +143,8 @@ export default function Feed() {
           className="absolute top-20 inset-x-4 z-30 rounded-xl bg-white p-4 text-sm text-ink shadow-2xl"
           role="status"
         >
-          <p className="font-semibold">See what&apos;s on this week and beyond</p>
-          <p className="mt-1 text-muted">Sign up free to unlock This week, Next 3 weeks and picks made for you.</p>
+          <p className="font-semibold">See more of what&apos;s out there</p>
+          <p className="mt-1 text-muted">Sign up free to unlock This week, Next 3 weeks, other cities and picks made for you.</p>
           <div className="mt-3 flex gap-2">
             <Link href="/login" className="flex-1 rounded-lg bg-brand py-2 text-center font-semibold text-white">
               Sign up free
@@ -161,11 +161,13 @@ export default function Feed() {
         {CITIES.map((c) => (
           <button
             key={c.label}
-            onClick={() => setLocation(c)}
+            // Guests stay in one place: where they are (or Worcester)
+            onClick={() => (locked && location.label !== c.label ? setNudge(true) : setLocation(c))}
             className={`pointer-events-auto rounded-full px-3 py-1 text-xs font-semibold backdrop-blur transition-colors ${
               location.label === c.label ? "bg-white text-ink" : "bg-black/40 text-white hover:bg-black/60"
             }`}
           >
+            {locked && location.label !== c.label ? "🔒 " : ""}
             {c.label.split(",")[0]}
           </button>
         ))}
