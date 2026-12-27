@@ -48,8 +48,8 @@ export default function GoingButton({ event, count = 0, big = false }: { event: 
       disabled={busy}
       aria-pressed={going}
       aria-label={going ? "Not going" : "I'm going"}
-      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold border transition-colors disabled:opacity-60 ${
-        going ? "bg-accent text-white border-accent" : "border-line text-muted hover:border-accent hover:text-accent"
+      className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold border transition-colors disabled:opacity-60 ${
+        going ? "bg-pop text-white border-pop" : "border-line text-muted hover:border-pop hover:text-pop"
       }`}
     >
       🙋 <span data-testid="going-label">{label}</span>

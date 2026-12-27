@@ -10,15 +10,18 @@ const config: Config = {
     extend: {
       colors: {
         // Change the app's look here — every component uses these names
-        brand: "#D9532C", // terracotta — buttons, headings, dates
-        accent: "#0E8A7E", // teal — links, hovers, "free" tags
-        alert: "#BE123C", // error messages
-        cream: "#FFF8F0", // page background
+        // Earthy and welcoming: olive green, light brown, cream, white, a touch of red.
+        // All text colors pass WCAG AA contrast (4.5:1) on cream, white and sand.
+        brand: "#4F6B3E", // olive green — buttons, headings, dates
+        accent: "#85603A", // light brown / caramel — links, hovers, "free" tags
+        pop: "#B83A2E", // the touch of red — Going, Today, live/soon badges
+        alert: "#B83A2E", // error messages
+        cream: "#FAF5EA", // page background
         surface: "#FFFFFF", // cards and panels
-        sand: "#FBEFE3", // inputs, selected and hovered items
-        line: "#EADFD3", // borders and dividers
-        ink: "#2B2118", // main text
-        muted: "#7A6B5D", // secondary text
+        sand: "#F1E8D6", // inputs, selected and hovered items
+        line: "#E2D6BF", // borders and dividers
+        ink: "#2E2A22", // main text
+        muted: "#6F6553", // secondary text
       },
       fontFamily: {
         sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
