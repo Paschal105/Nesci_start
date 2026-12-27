@@ -41,13 +41,14 @@ function inTab(e: Event, tab: TabId, now: number) {
 
 // Cards without a photo get a warm gradient by category
 const GRADIENT: Record<string, string> = {
-  dining: "from-[#D9532C] to-[#7A2E16]",
-  networking: "from-[#0E8A7E] to-[#0B3D38]",
-  underground: "from-[#3B2A4A] to-[#120C18]",
-  free: "from-[#2E8B57] to-[#123D26]",
-  music: "from-[#C2185B] to-[#4A0A24]",
-  sports: "from-[#1E63B5] to-[#0B2647]",
-  arts: "from-[#B8860B] to-[#4D3804]",
+  // Earthy tones to match the app; red is kept for small touches only
+  dining: "from-[#A0522D] to-[#3E2215]",
+  networking: "from-[#4F6B3E] to-[#1F2B18]",
+  underground: "from-[#3A3328] to-[#141110]",
+  free: "from-[#6B8F4E] to-[#24331A]",
+  music: "from-[#7A5232] to-[#2A1C12]",
+  sports: "from-[#5C6B4A] to-[#1E2418]",
+  arts: "from-[#B08A52] to-[#3D2E17]",
 };
 
 function directionsUrl(e: Event) {
@@ -130,7 +131,7 @@ export default function Feed() {
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={`pointer-events-auto pb-1 text-sm font-semibold drop-shadow transition-colors border-b-2 ${
-              tab === t.id ? "text-white border-white" : "text-white/60 border-transparent hover:text-white/90"
+              tab === t.id ? "text-white border-pop" : "text-white/60 border-transparent hover:text-white/90"
             }`}
           >
             {t.label}
@@ -216,7 +217,7 @@ export default function Feed() {
                     {event.isFree && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold">FREE</span>}
                   </div>
                   <h2 className="text-2xl font-bold leading-tight drop-shadow">{event.name}</h2>
-                  <p className={`mt-1 text-sm ${event.date ? "text-[#FFD2BF] font-semibold" : "text-white/70 italic"}`}>
+                  <p className={`mt-1 text-sm ${event.date ? "text-[#F3E3C3] font-semibold" : "text-white/70 italic"}`}>
                     {eventWhen(event)}
                   </p>
                   <p className="text-sm text-white/85">{event.venue}</p>
@@ -227,7 +228,7 @@ export default function Feed() {
                   {reasons.length > 0 && (
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {reasons.map((r) => (
-                        <li key={r} className="rounded-full bg-brand/90 px-2.5 py-0.5 text-xs font-medium">
+                        <li key={r} className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${r.startsWith("Happening") ? "bg-pop/90" : "bg-brand/90"}`}>
                           ✨ {r}
                         </li>
                       ))}

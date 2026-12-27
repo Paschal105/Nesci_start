@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --cream: #fff8f0;
-  --ink: #2b2118;
+  --cream: #faf5ea;
+  --ink: #2e2a22;
 }
 
 * {

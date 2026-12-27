@@ -29,7 +29,7 @@ export default function Navbar() {
     <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur border-b border-line">
       <div className="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-3">
         <Link href="/" className="text-2xl font-bold text-brand tracking-tight">
-          NESCI
+          NESCI<span className="text-pop">.</span>
         </Link>
         <div className="flex items-center gap-0.5 sm:gap-2 text-sm text-muted">
           {LINKS.filter((l) => !l.signedIn || user).map((l) => {

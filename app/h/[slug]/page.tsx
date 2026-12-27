@@ -47,7 +47,7 @@ export default function HostPage() {
   const kind = HOST_KINDS.find((k) => k.id === host.kind)?.label;
   return (
     <div className="pt-24 px-4 pb-16 max-w-2xl mx-auto">
-      <div className="rounded-2xl bg-gradient-to-br from-brand to-[#7A2E16] p-6 text-white">
+      <div className="rounded-2xl bg-gradient-to-br from-brand to-[#2A3A20] p-6 text-white">
         <p className="text-xs uppercase tracking-wide text-white/70">{[kind, host.city].filter(Boolean).join(" · ")}</p>
         <h1 className="text-3xl font-bold mt-1">
           {host.name}{" "}
