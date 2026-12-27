@@ -90,3 +90,71 @@ create policy "Users manage own saved events" on public.saved_events
   for all to authenticated
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
+
+-- ── Hosts (promoters, campus groups, churches, venues, community groups) ──
+-- Anyone signed in can create a host page. You verify a host by setting
+-- verified = true in the Table Editor; a verified host's events go live
+-- immediately, without you approving each one.
+create table if not exists public.hosts (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null,
+  slug text not null unique check (slug ~ '^[a-z0-9-]{3,40}$'),
+  kind text not null default 'community' check (kind in ('promoter', 'campus', 'church', 'venue', 'community', 'business')),
+  city text,
+  bio text,
+  website text,
+  instagram text,
+  verified boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.hosts enable row level security;
+
+drop policy if exists "Anyone reads hosts" on public.hosts;
+create policy "Anyone reads hosts" on public.hosts for select using (true);
+
+drop policy if exists "Users create own host page" on public.hosts;
+create policy "Users create own host page" on public.hosts
+  for insert to authenticated with check (owner = auth.uid() and verified = false);
+
+drop policy if exists "Owners edit own host page" on public.hosts;
+create policy "Owners edit own host page" on public.hosts
+  for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+
+-- Owners can edit their page but never mark themselves verified
+revoke update on public.hosts from authenticated;
+grant update (name, kind, city, bio, website, instagram) on public.hosts to authenticated;
+
+-- Community events can be posted as a host
+alter table public.community_events add column if not exists host_id uuid references public.hosts (id) on delete set null;
+
+-- Verified hosts' events are approved straight away; everyone else's wait for review
+drop policy if exists "Signed-in users submit events" on public.community_events;
+create policy "Signed-in users submit events" on public.community_events
+  for insert to authenticated
+  with check (
+    submitted_by = auth.uid()
+    and (host_id is null or exists (select 1 from public.hosts h where h.id = host_id and h.owner = auth.uid()))
+    and (
+      approved = false
+      or exists (select 1 from public.hosts h where h.id = host_id and h.owner = auth.uid() and h.verified)
+    )
+  );
+
+-- Hosts can see their own events, approved or not (for their dashboard)
+drop policy if exists "Hosts read own events" on public.community_events;
+create policy "Hosts read own events" on public.community_events
+  for select to authenticated using (submitted_by = auth.uid());
+
+-- ── "I'm going" counts ──
+-- Going = a saved event with status 'going'. This returns only the number of
+-- people going to each event — never who.
+create or replace function public.going_counts(ids text[])
+returns table (event_id text, going bigint)
+language sql stable security definer set search_path = public as $$
+  select s.event_id, count(*) from public.saved_events s
+  where s.status = 'going' and s.event_id = any(ids)
+  group by s.event_id;
+$$;
+grant execute on function public.going_counts(text[]) to anon, authenticated;

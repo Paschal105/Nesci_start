@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/feed", icon: "✨", label: "For You" },
   { href: "/saved", icon: "❤️", label: "Saved" },
   { href: "/submit", icon: "➕", label: "Share an event", signedIn: true },
+  { href: "/host", icon: "🎤", label: "Host", signedIn: true },
   { href: "/profile", icon: "👤", label: "Profile", signedIn: true },
 ];
 

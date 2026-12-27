@@ -19,6 +19,8 @@ export interface Event {
   sourceName?: string;
   isFree?: boolean;
   description?: string;
+  // For community events posted by a host page
+  host?: { name: string; slug: string; verified: boolean };
 }
 
 export function hasDate(event: Event): event is Event & { date: string } {
@@ -60,6 +62,20 @@ export interface Profile {
   relationship: string | null; // see RELATIONSHIP_OPTIONS in lib/profileOptions.ts
   faith: string | null; // see FAITH_OPTIONS
   five_year_vision: string | null;
+}
+
+// A row in the Supabase "hosts" table
+export interface Host {
+  id: string;
+  owner: string;
+  name: string;
+  slug: string;
+  kind: "promoter" | "campus" | "church" | "venue" | "community" | "business";
+  city: string | null;
+  bio: string | null;
+  website: string | null;
+  instagram: string | null;
+  verified: boolean;
 }
 
 // A row in the Supabase "saved_events" table

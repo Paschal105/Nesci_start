@@ -3,6 +3,7 @@
 // How networking and underground events get into Nesci. Signed-in users post
 // an event here; it's saved to "community_events" as unapproved, and shows up
 // in the app once you approve it in the Supabase dashboard.
+// Hosts can post as their host page; a verified host's events go live at once.
 // ────────────────────────────────────────────────────────────────────────────
 
 "use client";
@@ -12,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/useAuth";
 import { INTERESTS } from "@/lib/interests";
+import type { Host } from "@/lib/types";
 
 const inputClass =
   "w-full rounded-lg bg-sand border border-line px-3 py-2 text-sm outline-none focus:border-brand";
@@ -31,6 +33,23 @@ export default function SubmitPage() {
   });
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [host, setHost] = useState<Host | null>(null);
+  const [asHost, setAsHost] = useState(false);
+
+  // If they have a host page, offer to post as it
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("hosts")
+      .select("*")
+      .eq("owner", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        setHost(data as Host | null);
+        setAsHost(!!data);
+      });
+  }, [user]);
+  const liveNow = asHost && host?.verified;
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -64,6 +83,8 @@ export default function SubmitPage() {
       is_free: form.isFree,
       url: form.url || null,
       description: form.description || null,
+      host_id: asHost && host ? host.id : null,
+      approved: !!liveNow,
     });
 
     setBusy(false);
@@ -71,7 +92,7 @@ export default function SubmitPage() {
       setMessage(error.message);
       return;
     }
-    setMessage("Thanks! Your event will appear once it's approved.");
+    setMessage(liveNow ? "It's live! People nearby can see it now." : "Thanks! Your event will appear once it's approved.");
     setForm((f) => ({ ...f, title: "", venue: "", address: "", startsAt: "", url: "", description: "" }));
   }
 
@@ -81,8 +102,33 @@ export default function SubmitPage() {
       <p className="text-sm text-muted mt-1">
         Know about a meetup, pop-up or hidden gem? Post it for people nearby.
       </p>
+      {!host && user && (
+        <p className="text-xs text-muted mt-2">
+          Put on events regularly?{" "}
+          <a href="/host" className="text-accent underline">
+            Get a host page
+          </a>{" "}
+          — once verified, your events go live instantly.
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-3">
+        {host && (
+          <label className="block text-xs text-muted">
+            Post as
+            <select
+              value={asHost ? "host" : "me"}
+              onChange={(e) => setAsHost(e.target.value === "host")}
+              className={`${inputClass} mt-1`}
+            >
+              <option value="host">
+                {host.name}
+                {host.verified ? " ✓" : ""}
+              </option>
+              <option value="me">Just me</option>
+            </select>
+          </label>
+        )}
         <input required placeholder="Event name" value={form.title} onChange={(e) => set("title", e.target.value)} className={inputClass} />
         <select value={form.category} onChange={(e) => set("category", e.target.value)} className={inputClass}>
           {INTERESTS.map((i) => (
@@ -111,7 +157,7 @@ export default function SubmitPage() {
           disabled={busy}
           className="w-full rounded-lg bg-brand py-2 font-semibold text-white shadow-md shadow-brand/20 disabled:opacity-50"
         >
-          {busy ? "Submitting…" : "Submit for review"}
+          {busy ? "Submitting…" : liveNow ? "Post it now" : "Submit for review"}
         </button>
       </form>
     </div>

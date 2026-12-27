@@ -46,19 +46,19 @@ function eventDate(event: Event) {
 
 const signedIn = () => !!getAuthState().user;
 
-export async function saveEvent(event: Event) {
+export async function saveEvent(event: Event, status: SavedEvent["status"] = "saved") {
   let row: SavedEvent;
   if (signedIn()) {
     const { data, error } = await supabase
       .from("saved_events")
-      .upsert({ event_id: event.id, event, event_date: eventDate(event), status: "saved" }, { onConflict: "user_id,event_id" })
+      .upsert({ event_id: event.id, event, event_date: eventDate(event), status }, { onConflict: "user_id,event_id" })
       .select()
       .single();
     if (error) throw error;
     row = data as SavedEvent;
   } else {
     const now = new Date().toISOString();
-    row = { id: `guest-${event.id}`, event_id: event.id, event, event_date: eventDate(event), status: "saved", created_at: now };
+    row = { id: `guest-${event.id}`, event_id: event.id, event, event_date: eventDate(event), status, created_at: now };
   }
   rows = [...rows.filter((r) => r.event_id !== event.id), row];
   if (!signedIn()) writeGuestSaved(rows);

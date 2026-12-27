@@ -9,6 +9,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SaveButton from "./SaveButton";
+import GoingButton from "./GoingButton";
+import HostByline from "./HostByline";
+import { useGoingCounts } from "@/lib/useGoingCounts";
 import { useAuth } from "@/lib/useAuth";
 import { recommend } from "@/lib/recommend";
 import { ALL_INTEREST_IDS, CITIES, DEFAULT_LOCATION, INTERESTS } from "@/lib/interests";
@@ -115,6 +118,9 @@ export default function Feed() {
   // Guests get Today only; the longer views are for members
   const locked = !authLoading && !user;
 
+  // "12 going" for the events in this tab (not restaurants)
+  const going = useGoingCounts(useMemo(() => ranked.filter((r) => r.event.source !== "osm").map((r) => r.event.id), [ranked]));
+
   const noProfile = !authLoading && (!user || !profile?.goals?.length);
 
   return (
@@ -215,6 +221,7 @@ export default function Feed() {
 
                 {/* Actions, right side */}
                 <div className="absolute right-3 bottom-28 z-20 flex flex-col items-center gap-6 text-white">
+                  <GoingButton event={event} count={going[event.id]} big />
                   <SaveButton event={event} big />
                   <a href={directionsUrl(event)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1">
                     <span className="text-3xl drop-shadow">📍</span>
@@ -239,6 +246,7 @@ export default function Feed() {
                     {eventWhen(event)}
                   </p>
                   <p className="text-sm text-white/85">{event.venue}</p>
+                  <HostByline event={event} light />
                   {event.description && event.source !== "osm" && (
                     <p className="mt-2 text-sm text-white/75 line-clamp-2">{event.description}</p>
                   )}

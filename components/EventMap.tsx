@@ -13,6 +13,8 @@ import Map, { Marker, NavigationControl, Popup, type MapRef } from "react-map-gl
 import "maplibre-gl/dist/maplibre-gl.css";
 import { eventWhen, type Event } from "@/lib/types";
 import SaveButton from "./SaveButton";
+import GoingButton from "./GoingButton";
+import HostByline from "./HostByline";
 
 const MAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
@@ -80,6 +82,12 @@ export default function EventMap({ center, events, selected, onSelect }: Props) 
             </div>
             <p className="text-xs text-muted mt-1">{selected.venue}</p>
             <p className="text-xs text-muted">{eventWhen(selected)}</p>
+            <HostByline event={selected} />
+            {selected.source !== "osm" && (
+              <div className="mt-1">
+                <GoingButton event={selected} />
+              </div>
+            )}
             {selected.description && <p className="text-xs text-ink mt-1">{selected.description}</p>}
             {selected.url && (
               <a href={selected.url} target="_blank" rel="noopener noreferrer" className="text-xs text-brand underline mt-1 inline-block">

@@ -7,9 +7,13 @@
 
 "use client";
 
+import { useMemo } from "react";
 import { eventWhen, type Event } from "@/lib/types";
 import { INTERESTS } from "@/lib/interests";
 import SaveButton from "./SaveButton";
+import GoingButton from "./GoingButton";
+import HostByline from "./HostByline";
+import { useGoingCounts } from "@/lib/useGoingCounts";
 
 interface Props {
   events: Event[];
@@ -27,6 +31,8 @@ const SOURCE_LABEL: Record<Event["source"], string> = {
 };
 
 export default function EventList({ events, loading, selected, onSelect }: Props) {
+  const going = useGoingCounts(useMemo(() => events.filter((e) => e.source !== "osm").map((e) => e.id), [events]));
+
   // ── Loading state: animated placeholder cards ──────────────────────────
   if (loading) {
     return (
@@ -66,9 +72,11 @@ export default function EventList({ events, loading, selected, onSelect }: Props
               {event.source !== "osm" && <SaveButton event={event} />}
             </div>
             <p className="text-xs text-muted mt-0.5 line-clamp-1">{event.venue}</p>
+            <HostByline event={event} />
             <div className="flex items-center gap-2 mt-1">
               <span className={`text-xs ${event.date ? "text-brand" : "text-muted italic"}`}>{eventWhen(event)}</span>
               {event.isFree && <span className="text-[10px] rounded bg-accent/15 text-accent px-1.5">FREE</span>}
+              {event.source !== "osm" && <GoingButton event={event} count={going[event.id]} />}
               <span className="text-[10px] text-muted ml-auto">{event.sourceName ?? SOURCE_LABEL[event.source]}</span>
             </div>
           </li>
