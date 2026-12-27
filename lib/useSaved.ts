@@ -41,10 +41,10 @@ function eventDate(event: Event) {
   return t === Infinity ? null : new Date(t).toISOString();
 }
 
-export async function saveEvent(event: Event) {
+export async function saveEvent(event: Event, status: SavedEvent["status"] = "saved") {
   const { data, error } = await supabase
     .from("saved_events")
-    .upsert({ event_id: event.id, event, event_date: eventDate(event), status: "saved" }, { onConflict: "user_id,event_id" })
+    .upsert({ event_id: event.id, event, event_date: eventDate(event), status }, { onConflict: "user_id,event_id" })
     .select()
     .single();
   if (error) throw error;
