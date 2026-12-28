@@ -22,6 +22,7 @@ import EventSheet from "./EventSheet";
 import { SearchIcon } from "./Icons";
 import { PILL_LABEL } from "@/lib/look";
 import { useIsPhone } from "@/lib/useIsPhone";
+import { HEADLINE, useTimeOfDay } from "@/lib/timeOfDay";
 import { useAuth } from "@/lib/useAuth";
 import {
   ALL_INTEREST_IDS,
@@ -126,6 +127,7 @@ export default function Discover() {
 
   const allOn = interests.length === ALL_INTEREST_IDS.length;
   const isPhone = useIsPhone();
+  const greeting = HEADLINE[useTimeOfDay()].greeting;
 
   // "All" shows everything; tapping a category picks just that one, and
   // tapping more adds them. Turning the last one off goes back to All.
@@ -269,7 +271,7 @@ export default function Discover() {
         <aside className="flex absolute left-3 top-3 bottom-3 z-20 w-[25rem] flex-col glass rounded-[28px] overflow-hidden">
           <div className="px-5 pt-5 pb-3">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-              {location.label}
+              {greeting} · {location.label}
             </p>
             <h2 className="font-display text-3xl font-extrabold uppercase leading-none text-ink mt-1">
               {loading ? "Looking…" : `${liveCount} things to do`}

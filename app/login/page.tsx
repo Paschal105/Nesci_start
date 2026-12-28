@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import CityScene from "@/components/CityScene";
 import { ArrowIcon } from "@/components/Icons";
 import Logo from "@/components/Logo";
+import { HEADLINE, useTimeOfDay } from "@/lib/timeOfDay";
 import { supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
@@ -21,6 +22,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const time = useTimeOfDay();
+  const words = HEADLINE[time];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -67,8 +70,12 @@ export default function LoginPage() {
     <div className="min-h-screen md:grid md:grid-cols-2 bg-white">
       {/* ── The scene, with the big headline ── */}
       <div className="relative h-[52vh] md:h-screen overflow-hidden">
-        <CityScene className="absolute inset-0 h-full w-full" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/25 to-black/85" />
+        <CityScene time={time} className="absolute inset-0 h-full w-full" />
+        <div
+          className={`absolute inset-0 bg-gradient-to-b ${
+            time === "morning" || time === "afternoon" ? "from-black/10 via-transparent to-black/70" : "from-black/30 via-black/25 to-black/85"
+          }`}
+        />
         <div className="absolute top-0 inset-x-0 flex items-center justify-between p-5">
           <Link href="/" aria-label="Nesci home">
             <Logo tone="white" />
@@ -78,16 +85,15 @@ export default function LoginPage() {
           </Link>
         </div>
         <div className="absolute bottom-10 md:bottom-16 left-6 right-6 text-white">
-          <h1 className="font-display text-[44px] md:text-7xl font-extrabold uppercase leading-[0.92] tracking-tight drop-shadow-lg">
-            Something
-            <br />
-            to do
-            <br />
-            tonight.
+          {words.kicker && <p className="mb-2 text-lg font-semibold text-white/90 [text-shadow:0_1px_10px_rgba(0,0,0,0.9)]">{words.kicker}</p>}
+          <h1 data-testid="welcome-headline" className="font-display text-[44px] md:text-7xl font-extrabold uppercase leading-[0.92] tracking-tight drop-shadow-lg">
+            {words.lines.map((line, i) => (
+              <span key={i} className="block">
+                {line}
+              </span>
+            ))}
           </h1>
-          <p className="mt-3 text-sm md:text-base font-medium text-white max-w-sm [text-shadow:0_1px_10px_rgba(0,0,0,0.9)]">
-            Worcester, Boston and New York — find it today, not months from now.
-          </p>
+          <p className="mt-3 text-sm md:text-base font-medium text-white max-w-sm [text-shadow:0_1px_10px_rgba(0,0,0,0.9)]">{words.sub}</p>
         </div>
       </div>
 
