@@ -19,7 +19,7 @@ import { rowToEvent, type CommunityRow } from "@/lib/community";
 import { eventWhen, type Host } from "@/lib/types";
 import { HOST_KINDS } from "@/lib/hosts";
 
-const inputClass = "w-full rounded-lg bg-sand border border-line px-3 py-2 text-sm outline-none focus:border-brand";
+const inputClass = "w-full rounded-2xl bg-sand border border-line px-4 py-2.5 text-sm outline-none focus:border-brand";
 
 // "Worcester Jazz Collective" → "worcester-jazz-collective"
 function toSlug(name: string) {
@@ -99,7 +99,7 @@ export default function HostDashboard() {
 
   return (
     <div className="pt-24 px-4 pb-16 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-brand">{host ? "Your host page" : "Become a host"}</h1>
+      <h1 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight text-ink">{host ? "Your host page" : "Become a host"}</h1>
       <p className="text-sm text-muted mt-1">
         {host
           ? "Post events as your page and see how many people are going."
@@ -107,7 +107,7 @@ export default function HostDashboard() {
       </p>
 
       {host && (
-        <div className="mt-6 rounded-xl border border-line bg-surface p-4 flex flex-wrap items-center gap-3">
+        <div className="mt-6 rounded-3xl border border-line bg-surface p-4 flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-0">
             <p className="font-semibold">
               {host.name} {host.verified && <span className="text-accent" title="Verified host">✓ Verified</span>}
@@ -132,7 +132,7 @@ export default function HostDashboard() {
         <section className="mt-8">
           <h2 className="font-semibold">Your events</h2>
           {!events.length && <p className="text-sm text-muted mt-2">No events yet.</p>}
-          <ul className="mt-2 rounded-xl border border-line bg-surface divide-y divide-line">
+          <ul className="mt-2 rounded-3xl border border-line bg-surface divide-y divide-line">
             {events.map(({ row, event }) => (
               <li key={row.id} className="p-4 flex items-center gap-3">
                 <div className="flex-1 min-w-0">

@@ -77,7 +77,7 @@ export default function ProfilePage() {
 
   return (
     <div className="pt-24 px-4 pb-16 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-brand">{welcome ? "Tell us a little about you" : "Your profile"}</h1>
+      <h1 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight text-ink">{welcome ? "Tell us a little about you" : "Your profile"}</h1>
       <p className="text-sm text-muted mt-1">
         Everything here is optional and private — only you can see it. Nesci uses it to pick events that fit
         where you&apos;re headed.
@@ -156,6 +156,20 @@ export default function ProfilePage() {
       >
         {saving ? "Saving…" : welcome ? "Show me my events" : "Save"}
       </button>
+      {!welcome && (
+        <div className="mt-10 grid grid-cols-2 gap-3">
+          <Link href="/host" className="rounded-3xl border border-line bg-surface p-4 hover:bg-sand">
+            <span className="text-2xl">🎤</span>
+            <p className="mt-1 font-display font-semibold">Host page</p>
+            <p className="text-xs text-muted">Post events as your group</p>
+          </Link>
+          <Link href="/submit" className="rounded-3xl border border-line bg-surface p-4 hover:bg-sand">
+            <span className="text-2xl">➕</span>
+            <p className="mt-1 font-display font-semibold">Share an event</p>
+            <p className="text-xs text-muted">Know something good?</p>
+          </Link>
+        </div>
+      )}
       {!welcome && (
         <button
           onClick={async () => {

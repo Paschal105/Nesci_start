@@ -16,7 +16,7 @@ import { INTERESTS } from "@/lib/interests";
 import type { Host } from "@/lib/types";
 
 const inputClass =
-  "w-full rounded-lg bg-sand border border-line px-3 py-2 text-sm outline-none focus:border-brand";
+  "w-full rounded-2xl bg-sand border border-line px-4 py-2.5 text-sm outline-none focus:border-brand";
 
 export default function SubmitPage() {
   const router = useRouter();
@@ -98,7 +98,7 @@ export default function SubmitPage() {
 
   return (
     <div className="pt-24 px-4 pb-12 max-w-lg mx-auto">
-      <h1 className="text-2xl font-bold text-brand">Share an event</h1>
+      <h1 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight text-ink">Share an event</h1>
       <p className="text-sm text-muted mt-1">
         Know about a meetup, pop-up or hidden gem? Post it for people nearby.
       </p>

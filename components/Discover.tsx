@@ -1,8 +1,9 @@
 // ─── COMPONENT: Discover ────────────────────────────────────────────────────
 //
-// The whole home screen. It owns all the state, then hands events down to
-// EventMap and EventList as props — so the API is called once, and clicking a
-// card in the list highlights the same pin on the map.
+// The whole home screen: a full-screen 3D map with frosted controls floating
+// on top. It owns all the state, then hands events down to EventMap,
+// EventList and EventSheet as props — so the API is called once, and tapping
+// a card highlights the same pin on the map.
 //
 // What the user controls:
 //   - interest chips  (starts from their saved quiz answers)
@@ -17,8 +18,18 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import EventList from "./EventList";
+import EventSheet from "./EventSheet";
+import { SearchIcon } from "./Icons";
+import { PILL_LABEL } from "@/lib/look";
+import { useIsPhone } from "@/lib/useIsPhone";
 import { useAuth } from "@/lib/useAuth";
-import { ALL_INTEREST_IDS, CITIES, DEFAULT_LOCATION, INTERESTS, type InterestId } from "@/lib/interests";
+import {
+  ALL_INTEREST_IDS,
+  CITIES,
+  DEFAULT_LOCATION,
+  INTERESTS,
+  type InterestId,
+} from "@/lib/interests";
 import type { Event } from "@/lib/types";
 
 // How often the event list refreshes itself while the page is open
@@ -28,7 +39,7 @@ const REFRESH_MS = 5 * 60 * 1000;
 const EventMap = dynamic(() => import("./EventMap"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-cream">
+    <div className="w-full h-full flex items-center justify-center bg-sand">
       <span className="text-brand text-sm animate-pulse">Loading map…</span>
     </div>
   ),
@@ -37,7 +48,7 @@ const EventMap = dynamic(() => import("./EventMap"), {
 const WINDOWS = [
   { days: 1, label: "Today" },
   { days: 7, label: "This week" },
-  { days: 21, label: "Next 3 weeks" },
+  { days: 21, label: "3 weeks" },
 ];
 
 export default function Discover() {
@@ -61,11 +72,17 @@ export default function Discover() {
   }, [authLoading, user, profile, router]);
 
   // Use the browser's location if allowed; otherwise stay on Worcester
-  useEffect(() => {
+  function locate() {
     navigator.geolocation?.getCurrentPosition((pos) => {
-      setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "Near you" });
+      setLocation({
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        label: "Near you",
+      });
+      setSelected(null);
     });
-  }, []);
+  }
+  useEffect(locate, []);
 
   useEffect(() => {
     // Wait until we know the user's saved interests, to avoid fetching twice
@@ -97,7 +114,8 @@ export default function Discover() {
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") load(true);
     }, REFRESH_MS);
-    const onVisible = () => document.visibilityState === "visible" && load(true);
+    const onVisible = () =>
+      document.visibilityState === "visible" && load(true);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
@@ -106,8 +124,19 @@ export default function Discover() {
     };
   }, [authLoading, location, interests, days]);
 
+  const allOn = interests.length === ALL_INTEREST_IDS.length;
+  const isPhone = useIsPhone();
+
+  // "All" shows everything; tapping a category picks just that one, and
+  // tapping more adds them. Turning the last one off goes back to All.
   function toggleInterest(id: InterestId) {
-    setInterests((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
+    setInterests((prev) => {
+      if (prev.length === ALL_INTEREST_IDS.length) return [id];
+      const next = prev.includes(id)
+        ? prev.filter((i) => i !== id)
+        : [...prev, id];
+      return next.length ? next : ALL_INTEREST_IDS;
+    });
   }
 
   async function searchCity(e: React.FormEvent) {
@@ -123,17 +152,40 @@ export default function Discover() {
     setSelected(null);
   }
 
+  const pill = (on: boolean) =>
+    `shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+      on ? "bg-ink text-white shadow-lg" : "glass text-ink hover:bg-white"
+    }`;
+  const liveCount = events.filter((e) => e.source !== "osm").length;
+
   return (
-    <div className="pt-16 h-screen flex flex-col">
-      {/* ── Filter bar ──────────────────────────────────────────────────── */}
-      <div className="border-b border-line bg-surface px-4 py-3 space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <form onSubmit={searchCity} className="flex gap-2">
+    <div className="fixed inset-x-0 top-16 bottom-0 overflow-hidden">
+      {/* ── The map, full screen ── */}
+      <div className="absolute inset-0 isolate z-0">
+        <EventMap
+          center={location}
+          events={events}
+          selected={selected}
+          onSelect={setSelected}
+          onLocate={locate}
+          padding={isPhone ? { top: 120, bottom: 170, left: 0, right: 0 } : { top: 110, bottom: 40, left: 420, right: 0 }}
+        />
+      </div>
+
+      {/* ── Floating search and filters ── */}
+      <div className="absolute inset-x-0 top-0 z-20 space-y-2 pt-3 pointer-events-none md:left-[26rem]">
+        <div className="flex gap-2 overflow-x-auto px-3 no-scrollbar pointer-events-auto">
+          <form
+            onSubmit={searchCity}
+            className="glass flex shrink-0 items-center gap-2 rounded-full pl-3.5 pr-2 py-1.5"
+          >
+            <SearchIcon className="h-4 w-4 text-muted" />
             <input
               value={cityQuery}
               onChange={(e) => setCityQuery(e.target.value)}
-              placeholder="Search another city…"
-              className="w-48 rounded-lg bg-sand border border-line px-3 py-1.5 text-sm outline-none focus:border-brand"
+              placeholder="Search a city…"
+              aria-label="Search a city"
+              className="w-32 bg-transparent text-sm outline-none placeholder:text-muted"
             />
           </form>
           {CITIES.map((city) => (
@@ -143,70 +195,127 @@ export default function Discover() {
                 setLocation(city);
                 setSelected(null);
               }}
-              className={`rounded-full px-3 py-1 text-xs ${
-                location.label === city.label ? "bg-brand text-white font-semibold" : "bg-sand text-muted hover:text-brand"
-              }`}
+              className={pill(location.label === city.label)}
             >
               {city.label.split(",")[0]}
             </button>
           ))}
-          <span className="text-xs text-muted">📍 {location.label}</span>
-          {cityError && <span className="text-xs text-alert">{cityError}</span>}
+          {!CITIES.some((c) => c.label === location.label) && (
+            <span className={pill(true)}>📍 {location.label}</span>
+          )}
+          {cityError && (
+            <span className="glass shrink-0 rounded-full px-3 py-2 text-xs text-alert">
+              {cityError}
+            </span>
+          )}
+        </div>
 
-          <div className="ml-auto flex gap-1">
+        <div
+          className="flex gap-2 overflow-x-auto px-3 no-scrollbar pointer-events-auto"
+          data-testid="map-filters"
+        >
+          <div className="glass flex shrink-0 rounded-full p-1">
             {WINDOWS.map((w) => (
               <button
                 key={w.days}
                 onClick={() => setDays(w.days)}
-                className={`rounded-full px-3 py-1 text-xs ${
-                  days === w.days ? "bg-accent text-white font-semibold" : "bg-sand text-muted hover:text-accent"
+                aria-pressed={days === w.days}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                  days === w.days
+                    ? "bg-brand text-white"
+                    : "text-muted hover:text-ink"
                 }`}
               >
+                {w.days === 1 && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-pop" />
+                )}
                 {w.label}
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setInterests(ALL_INTEREST_IDS)}
+            aria-pressed={allOn}
+            className={pill(allOn)}
+          >
+            All
+            {!loading && (
+              <span
+                className={`ml-1.5 rounded-full px-1.5 ${allOn ? "bg-white/20" : "bg-sand"}`}
+              >
+                {liveCount}
+              </span>
+            )}
+          </button>
           {INTERESTS.map((i) => {
-            const on = interests.includes(i.id);
+            const on = !allOn && interests.includes(i.id);
             return (
               <button
                 key={i.id}
                 onClick={() => toggleInterest(i.id)}
-                className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                  on ? "border-brand text-ink bg-sand" : "border-line text-muted"
-                }`}
+                aria-pressed={on}
+                title={i.label}
+                className={pill(on)}
               >
-                {i.emoji} {i.label}
+                {i.emoji} {PILL_LABEL[i.id]}
               </button>
             );
           })}
         </div>
-
-        {!authLoading && !user && (
-          <p className="text-xs text-muted">
-            <Link href="/login" className="text-brand hover:underline">Create an account</Link> to save
-            what you&apos;re into.
-          </p>
-        )}
       </div>
 
-      {/* ── Map + sidebar ───────────────────────────────────────────────── */}
-      <div className="flex flex-1 overflow-hidden">
-        <div className="flex-1 relative">
-          <EventMap center={location} events={events} selected={selected} onSelect={setSelected} />
-        </div>
-        <aside className="w-80 bg-surface border-l border-line overflow-y-auto flex-shrink-0">
-          <div className="p-4 border-b border-line">
-            <h2 className="text-sm font-semibold uppercase tracking-widest text-accent">
-              {events.length ? `${events.length} things to do` : "Nearby"}
+      {/* ── Computers: frosted list panel on the left ── */}
+      {!isPhone && (
+        <aside className="flex absolute left-3 top-3 bottom-3 z-20 w-[25rem] flex-col glass rounded-[28px] overflow-hidden">
+          <div className="px-5 pt-5 pb-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
+              {location.label}
+            </p>
+            <h2 className="font-display text-3xl font-extrabold uppercase leading-none text-ink mt-1">
+              {loading ? "Looking…" : `${liveCount} things to do`}
             </h2>
+            {!authLoading && !user && (
+              <p className="text-xs text-muted mt-2">
+                <Link
+                  href="/login"
+                  className="font-semibold text-brand hover:underline"
+                >
+                  Create an account
+                </Link>{" "}
+                to save what you&apos;re into.
+              </p>
+            )}
           </div>
-          <EventList events={events} loading={loading} selected={selected} onSelect={setSelected} />
+          <div className="flex-1 overflow-y-auto">
+            <EventList
+              events={events}
+              loading={loading}
+              selected={selected}
+              onSelect={setSelected}
+            />
+          </div>
         </aside>
-      </div>
+      )}
+
+      {/* ── The picked event ── */}
+      {selected && (
+        <div className="absolute z-30 inset-x-3 bottom-24 md:inset-x-auto md:right-20 md:bottom-6 md:w-96">
+          <EventSheet event={selected} onClose={() => setSelected(null)} />
+        </div>
+      )}
+
+      {/* ── Phones: swipeable cards along the bottom ── */}
+      {isPhone && !selected && (
+        <div className="absolute inset-x-0 bottom-24 z-20">
+          <EventList
+            events={events}
+            loading={loading}
+            selected={selected}
+            onSelect={setSelected}
+            layout="tiles"
+          />
+        </div>
+      )}
     </div>
   );
 }

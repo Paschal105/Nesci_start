@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Fraunces, Outfit } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import StillGoingPrompt from "@/components/StillGoingPrompt";
@@ -15,6 +16,10 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
+// Display fonts: Outfit for bold headlines, Fraunces (serif) for the calendar
+const outfit = Outfit({ subsets: ["latin"], variable: "--font-display", weight: ["500", "600", "700", "800"] });
+const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-serif", weight: ["600", "700"] });
+
 export const metadata: Metadata = {
   title: "Nesci — Find Your Next Event",
   description: "Discover live events near you with Nesci.",
@@ -27,9 +32,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${outfit.variable} ${fraunces.variable} antialiased`}>
         <Navbar />
-        <main className="min-h-screen">{children}</main>
+        {/* pb-20 leaves room for the bottom tab bar on phones */}
+        <main className="min-h-screen pb-20 md:pb-0">{children}</main>
         <StillGoingPrompt />
       </body>
     </html>

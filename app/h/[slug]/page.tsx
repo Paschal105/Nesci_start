@@ -49,7 +49,7 @@ export default function HostPage() {
     <div className="pt-24 px-4 pb-16 max-w-2xl mx-auto">
       <div className="rounded-2xl bg-gradient-to-br from-brand to-[#2A3A20] p-6 text-white">
         <p className="text-xs uppercase tracking-wide text-white/70">{[kind, host.city].filter(Boolean).join(" · ")}</p>
-        <h1 className="text-3xl font-bold mt-1">
+        <h1 className="font-display text-4xl font-extrabold uppercase leading-none mt-1">
           {host.name}{" "}
           {host.verified && (
             <span className="align-middle text-sm rounded-full bg-white/20 px-2 py-0.5" title="Verified by Nesci">

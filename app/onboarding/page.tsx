@@ -53,7 +53,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="pt-24 px-4 pb-12 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-brand">What do you feel like doing?</h1>
+      <h1 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight text-ink">What do you feel like doing?</h1>
       <p className="text-sm text-muted mt-1">
         Pick everything that sounds like you. You can change this any time.
       </p>

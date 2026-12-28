@@ -5,6 +5,7 @@ const config: Config = {
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./lib/**/*.{js,ts,jsx,tsx}", // category gradients live in lib/look.ts
   ],
   theme: {
     extend: {
@@ -22,10 +23,15 @@ const config: Config = {
         line: "#E2D6BF", // borders and dividers
         ink: "#2E2A22", // main text
         muted: "#6F6553", // secondary text
+        night: "#14120F", // dark screens (calendar)
+        "night-2": "#1F1B16", // cards on dark screens
+        gold: "#C9A45C", // calendar accent
       },
       fontFamily: {
         sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
         mono: ["var(--font-geist-mono)", "monospace"],
+        display: ["var(--font-display)", "var(--font-geist-sans)", "sans-serif"],
+        serif: ["var(--font-serif)", "Georgia", "serif"],
       },
     },
   },

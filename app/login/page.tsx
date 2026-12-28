@@ -7,7 +7,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import CityScene from "@/components/CityScene";
+import { ArrowIcon } from "@/components/Icons";
 import { supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
@@ -56,54 +59,75 @@ export default function LoginPage() {
     router.push(profile?.interests?.length ? "/" : "/onboarding");
   }
 
+  const input =
+    "w-full rounded-2xl bg-sand border border-line px-4 py-3 text-sm outline-none focus:border-brand focus:bg-white transition-colors";
+
   return (
-    <div className="pt-28 px-4 flex justify-center">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm bg-surface border border-line shadow-sm rounded-xl p-6 space-y-4">
-        <h1 className="text-2xl font-bold text-brand">
-          {mode === "signup" ? "Join Nesci" : "Welcome back"}
-        </h1>
-        <p className="text-sm text-muted">
-          {mode === "signup"
-            ? "Find something to do today, not months from now."
-            : "Sign in to see what's happening near you."}
-        </p>
+    <div className="min-h-screen md:grid md:grid-cols-2 bg-white">
+      {/* ── The scene, with the big headline ── */}
+      <div className="relative h-[52vh] md:h-screen overflow-hidden">
+        <CityScene className="absolute inset-0 h-full w-full" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/80" />
+        <div className="absolute top-0 inset-x-0 flex items-center justify-between p-5">
+          <Link href="/" className="font-display text-2xl font-extrabold tracking-tight text-white">
+            NESCI<span className="text-pop">.</span>
+          </Link>
+          <Link href="/" className="rounded-full glass-dark px-3.5 py-1.5 text-xs font-semibold">
+            Look around first →
+          </Link>
+        </div>
+        <div className="absolute bottom-10 md:bottom-16 left-6 right-6 text-white">
+          <h1 className="font-display text-[44px] md:text-7xl font-extrabold uppercase leading-[0.92] tracking-tight drop-shadow-lg">
+            Something
+            <br />
+            to do
+            <br />
+            tonight.
+          </h1>
+          <p className="mt-3 text-sm md:text-base text-white/85 max-w-sm">
+            Worcester, Boston and New York — find it today, not months from now.
+          </p>
+        </div>
+      </div>
 
-        <input
-          type="email"
-          required
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-lg bg-sand border border-line px-3 py-2 text-sm outline-none focus:border-brand"
-        />
-        <input
-          type="password"
-          required
-          minLength={6}
-          placeholder="Password (6+ characters)"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-lg bg-sand border border-line px-3 py-2 text-sm outline-none focus:border-brand"
-        />
+      {/* ── The form, on a white sheet ── */}
+      <div className="relative -mt-8 md:mt-0 rounded-t-[32px] md:rounded-none bg-white px-6 pt-8 pb-12 md:flex md:items-center md:justify-center">
+        <form onSubmit={handleSubmit} className="w-full max-w-sm mx-auto space-y-3">
+          <h2 className="font-display text-3xl font-bold text-ink">{mode === "signup" ? "Join Nesci" : "Welcome back"}</h2>
+          <p className="text-sm text-muted pb-2">
+            {mode === "signup" ? "Save events, get picks made for you, and see who's going." : "Sign in to see what's happening near you."}
+          </p>
+          <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
+          <input
+            type="password"
+            required
+            minLength={6}
+            placeholder="Password (6+ characters)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={input}
+          />
 
-        {message && <p className="text-sm text-alert">{message}</p>}
+          {message && <p className="text-sm text-alert">{message}</p>}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-lg bg-brand py-2 text-sm font-semibold text-white shadow-md shadow-brand/20 disabled:opacity-50"
-        >
-          {busy ? "…" : mode === "signup" ? "Create account" : "Sign in"}
-        </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full flex items-center justify-center gap-2 rounded-full bg-brand py-3.5 text-sm font-semibold text-white shadow-lg shadow-brand/25 disabled:opacity-50"
+          >
+            {busy ? "…" : mode === "signup" ? "Create account" : "Sign in"}
+            {!busy && <ArrowIcon className="h-4 w-4" />}
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
-          className="w-full text-xs text-muted hover:text-accent"
-        >
-          {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
-        </button>
-      </form>
+          <button
+            type="button"
+            onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
+            className="w-full py-2 text-sm font-medium text-brand hover:underline"
+          >
+            {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

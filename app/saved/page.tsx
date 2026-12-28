@@ -69,7 +69,7 @@ export default function SavedPage() {
 
   return (
     <div className="pt-24 px-4 pb-16 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-brand">Saved</h1>
+      <h1 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight text-ink">Saved</h1>
       <p className="text-sm text-muted mt-1">The day before each one, Nesci will ask if you&apos;re still going.</p>
 
       {ready && !saved.length && (
@@ -87,7 +87,7 @@ export default function SavedPage() {
       )}
 
       {upcoming.length > 0 && (
-        <ul className="mt-6 rounded-xl border border-line bg-surface divide-y divide-line">
+        <ul className="mt-6 rounded-3xl border border-line bg-surface divide-y divide-line">
           {upcoming.map((r) => (
             <Row key={r.id} row={r} />
           ))}
@@ -97,7 +97,7 @@ export default function SavedPage() {
       {past.length > 0 && (
         <>
           <h2 className="mt-10 font-semibold text-muted">Past</h2>
-          <ul className="mt-2 rounded-xl border border-line bg-surface divide-y divide-line opacity-70">
+          <ul className="mt-2 rounded-3xl border border-line bg-surface divide-y divide-line opacity-70">
             {past.map((r) => (
               <Row key={r.id} row={r} />
             ))}

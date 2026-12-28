@@ -12,6 +12,7 @@ import SaveButton from "./SaveButton";
 import GoingButton from "./GoingButton";
 import HostByline from "./HostByline";
 import { useGoingCounts } from "@/lib/useGoingCounts";
+import { CATEGORY_GRADIENT } from "@/lib/look";
 import { useAuth } from "@/lib/useAuth";
 import { recommend } from "@/lib/recommend";
 import { ALL_INTEREST_IDS, CITIES, DEFAULT_LOCATION, INTERESTS } from "@/lib/interests";
@@ -39,17 +40,8 @@ function inTab(e: Event, tab: TabId, now: number) {
   return t <= endOfToday.getTime();
 }
 
-// Cards without a photo get a warm gradient by category
-const GRADIENT: Record<string, string> = {
-  // Earthy tones to match the app; red is kept for small touches only
-  dining: "from-[#A0522D] to-[#3E2215]",
-  networking: "from-[#4F6B3E] to-[#1F2B18]",
-  underground: "from-[#3A3328] to-[#141110]",
-  free: "from-[#6B8F4E] to-[#24331A]",
-  music: "from-[#7A5232] to-[#2A1C12]",
-  sports: "from-[#5C6B4A] to-[#1E2418]",
-  arts: "from-[#B08A52] to-[#3D2E17]",
-};
+// Cards without a photo get a warm gradient by category (lib/look.ts)
+const GRADIENT: Record<string, string> = CATEGORY_GRADIENT;
 
 function directionsUrl(e: Event) {
   return `https://www.openstreetmap.org/?mlat=${e.lat}&mlon=${e.lng}#map=17/${e.lat}/${e.lng}`;
@@ -123,30 +115,31 @@ export default function Feed() {
   return (
     <div className="fixed inset-x-0 top-16 bottom-0 bg-black">
       {/* Time tabs, floating over the cards */}
-      <div className="absolute top-2 inset-x-0 z-20 flex justify-center gap-5 px-3 pointer-events-none" role="tablist">
+      <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex rounded-full glass-dark p-1" role="tablist">
         {TABS.map((t) => (
           <button
             key={t.id}
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`pointer-events-auto pb-1 text-sm font-semibold drop-shadow transition-colors border-b-2 ${
-              tab === t.id ? "text-white border-pop" : "text-white/60 border-transparent hover:text-white/90"
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              tab === t.id ? "bg-white text-ink" : "text-white/75 hover:text-white"
             }`}
           >
+            {t.id === "today" && <span className="h-1.5 w-1.5 rounded-full bg-pop" />}
             {t.label}
           </button>
         ))}
       </div>
 
       {/* City switcher */}
-      <div className="absolute top-11 inset-x-0 z-20 flex justify-center gap-2 px-3 pointer-events-none">
+      <div className="absolute top-16 inset-x-0 z-20 flex justify-center gap-2 px-3 pointer-events-none">
         {CITIES.map((c) => (
           <button
             key={c.label}
             onClick={() => setLocation(c)}
             className={`pointer-events-auto rounded-full px-3 py-1 text-xs font-semibold backdrop-blur transition-colors ${
-              location.label === c.label ? "bg-white text-ink" : "bg-black/40 text-white hover:bg-black/60"
+              location.label === c.label ? "bg-white/90 text-ink" : "glass-dark hover:bg-black/50"
             }`}
           >
             {c.label.split(",")[0]}
@@ -195,7 +188,7 @@ export default function Feed() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
 
                 {/* Actions, right side */}
-                <div className="absolute right-3 bottom-28 z-20 flex flex-col items-center gap-6 text-white">
+                <div className="absolute right-3 bottom-48 md:bottom-28 z-20 flex flex-col items-center gap-5 text-white">
                   <GoingButton event={event} count={going[event.id]} big />
                   <SaveButton event={event} big />
                   <a href={directionsUrl(event)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1">
@@ -209,15 +202,15 @@ export default function Feed() {
                 </div>
 
                 {/* Details, bottom */}
-                <div className="absolute inset-x-0 bottom-0 z-10 p-5 pr-20 text-white">
+                <div className="absolute inset-x-0 bottom-0 z-10 p-5 pb-28 md:pb-6 pr-20 text-white">
                   <div className="flex flex-wrap gap-2 mb-2">
-                    <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs backdrop-blur">
+                    <span className="rounded-full glass-dark px-2.5 py-1 text-xs font-medium">
                       {interest?.emoji} {interest?.label}
                     </span>
-                    {event.isFree && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold">FREE</span>}
+                    {event.isFree && <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-accent">FREE</span>}
                   </div>
-                  <h2 className="text-2xl font-bold leading-tight drop-shadow">{event.name}</h2>
-                  <p className={`mt-1 text-sm ${event.date ? "text-[#F3E3C3] font-semibold" : "text-white/70 italic"}`}>
+                  <h2 className="font-display text-[32px] font-extrabold uppercase leading-[0.95] tracking-tight drop-shadow-lg line-clamp-3">{event.name}</h2>
+                  <p className={`mt-2 text-sm ${event.date ? "text-[#F3E3C3] font-semibold" : "text-white/70 italic"}`}>
                     {eventWhen(event)}
                   </p>
                   <p className="text-sm text-white/85">{event.venue}</p>
@@ -228,16 +221,16 @@ export default function Feed() {
                   {reasons.length > 0 && (
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {reasons.map((r) => (
-                        <li key={r} className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${r.startsWith("Happening") ? "bg-pop/90" : "bg-brand/90"}`}>
-                          ✨ {r}
+                        <li key={r} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${r.startsWith("Happening") ? "bg-pop text-white" : "bg-white/90 text-brand"}`}>
+                          {r}
                         </li>
                       ))}
                     </ul>
                   )}
                   <div className="mt-3 flex items-center gap-4 text-sm">
                     {event.url && (
-                      <a href={event.url} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">
-                        Details & tickets
+                      <a href={event.url} target="_blank" rel="noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold uppercase tracking-wide text-ink">
+                        Get tickets →
                       </a>
                     )}
                     <span className="text-white/50 text-xs">{event.sourceName ?? ""}</span>
