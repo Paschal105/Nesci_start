@@ -15,6 +15,9 @@ import { CATEGORY_COLOR } from "@/lib/look";
 import type { Event } from "@/lib/types";
 import { useGoingCounts } from "@/lib/useGoingCounts";
 import EventVisual from "@/components/EventVisual";
+import Backdrop, { type SceneId } from "@/components/Backdrops";
+import BackdropPicker from "@/components/BackdropPicker";
+import { useBackdrop } from "@/lib/useBackdrop";
 import GoingButton from "@/components/GoingButton";
 import SaveButton from "@/components/SaveButton";
 
@@ -34,6 +37,12 @@ function timeLabel(e: Event) {
   return new Date(e.date).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
+// "Match the city": the scene for whichever of our cities is closest
+function cityScene(loc: { lat: number; lng: number }): SceneId {
+  const near = [...CITIES].sort((a, b) => Math.hypot(a.lat - loc.lat, a.lng - loc.lng) - Math.hypot(b.lat - loc.lat, b.lng - loc.lng))[0];
+  return near.label.startsWith("New York") ? "nyc" : near.label.startsWith("Boston") ? "boston" : "worcester";
+}
+
 // Five full weeks, starting on the Monday of this week
 function rollingGrid(today: Date) {
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
@@ -47,6 +56,8 @@ export default function CalendarPage() {
   const [picked, setPicked] = useState(todayKey);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const backdrop = useBackdrop();
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition((pos) =>
@@ -94,12 +105,35 @@ export default function CalendarPage() {
   const pickedLabel = new Date(`${picked}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
   return (
-    <div className="min-h-screen bg-night text-[#F3EBDD] pt-16">
+    <div className="relative min-h-screen bg-night text-[#F3EBDD] pt-16">
+      {/* Their background, fixed behind everything, dimmed so dates stay readable */}
+      {backdrop.kind !== "none" && (
+        <div className="fixed inset-0 z-0" data-testid="calendar-backdrop">
+          {backdrop.kind === "photo" ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={backdrop.dataUrl} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <Backdrop scene={backdrop.kind === "scene" ? backdrop.scene : cityScene(location)} className="h-full w-full" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-b from-night/25 via-night/40 to-night/75" />
+        </div>
+      )}
+      {picking && <BackdropPicker choice={backdrop} onClose={() => setPicking(false)} />}
+
+      <div className="relative z-10">
       {/* Header */}
-      <div className="border-b border-gold/20 bg-gradient-to-b from-[#221d16] to-night">
+      <div className="border-b border-gold/20">
         <div className="max-w-6xl mx-auto px-4 pt-8 pb-6">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{location.label}</p>
-          <h1 className="font-serif text-5xl md:text-6xl font-bold mt-2">What&apos;s On</h1>
+          <div className="flex items-end justify-between gap-3">
+            <h1 className="font-serif text-5xl md:text-6xl font-bold mt-2 drop-shadow-lg">What&apos;s On</h1>
+            <button
+              onClick={() => setPicking(true)}
+              className="shrink-0 rounded-full border border-gold/40 bg-night/50 px-3.5 py-2 text-xs font-semibold backdrop-blur hover:border-gold"
+            >
+              🎨 Background
+            </button>
+          </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {CITIES.map((c) => (
               <button
@@ -118,7 +152,7 @@ export default function CalendarPage() {
 
       <div className="max-w-6xl mx-auto px-3 md:px-4 py-6 lg:grid lg:grid-cols-[1fr_22rem] lg:gap-6">
         {/* Month */}
-        <section className="rounded-3xl border border-gold/20 bg-night-2/60 overflow-hidden">
+        <section className="rounded-3xl border border-gold/20 bg-night/55 backdrop-blur-[3px] overflow-hidden shadow-2xl">
           <div className="flex items-baseline justify-between px-4 py-3 border-b border-gold/20">
             <h2 className="font-serif text-xl font-semibold" data-testid="range-name">
               Next five weeks
@@ -212,13 +246,14 @@ export default function CalendarPage() {
           )}
         </section>
       </div>
+      </div>
     </div>
   );
 }
 
 function DayItem({ event, label, going }: { event: Event; label: string; going?: number }) {
   return (
-    <li className="flex gap-3 rounded-2xl border border-white/5 bg-night-2 p-2.5">
+    <li className="flex gap-3 rounded-2xl border border-white/10 bg-night-2/80 backdrop-blur-md p-2.5">
       <EventVisual event={event} className="h-16 w-16 shrink-0 rounded-xl" emojiSize="text-2xl" />
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">

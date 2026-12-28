@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/useAuth";
+import Logo from "./Logo";
 import { CalendarIcon, ExploreIcon, HeartIcon, MicIcon, PlusIcon, SparkIcon, UserIcon } from "./Icons";
 
 const LINKS = [
@@ -46,8 +47,8 @@ export default function Navbar() {
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-          <Link href="/" className={`font-display text-2xl font-extrabold tracking-tight ${dark ? "text-[#F3EBDD]" : "text-brand"}`}>
-            NESCI<span className="text-pop">.</span>
+          <Link href="/" aria-label="Nesci home">
+            <Logo tone={dark ? "dark" : "light"} />
           </Link>
           <div className={`hidden md:flex items-center gap-1 text-sm ${dark ? "text-[#F3EBDD]/70" : "text-muted"}`}>
             {links.map(({ href, label, Icon }) => (

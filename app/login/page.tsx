@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CityScene from "@/components/CityScene";
 import { ArrowIcon } from "@/components/Icons";
+import Logo from "@/components/Logo";
 import { supabase } from "@/lib/supabase";
 
 export default function LoginPage() {
@@ -67,10 +68,10 @@ export default function LoginPage() {
       {/* ── The scene, with the big headline ── */}
       <div className="relative h-[52vh] md:h-screen overflow-hidden">
         <CityScene className="absolute inset-0 h-full w-full" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/80" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/25 to-black/85" />
         <div className="absolute top-0 inset-x-0 flex items-center justify-between p-5">
-          <Link href="/" className="font-display text-2xl font-extrabold tracking-tight text-white">
-            NESCI<span className="text-pop">.</span>
+          <Link href="/" aria-label="Nesci home">
+            <Logo tone="white" />
           </Link>
           <Link href="/" className="rounded-full glass-dark px-3.5 py-1.5 text-xs font-semibold">
             Look around first →
@@ -84,7 +85,7 @@ export default function LoginPage() {
             <br />
             tonight.
           </h1>
-          <p className="mt-3 text-sm md:text-base text-white/85 max-w-sm">
+          <p className="mt-3 text-sm md:text-base font-medium text-white max-w-sm [text-shadow:0_1px_10px_rgba(0,0,0,0.9)]">
             Worcester, Boston and New York — find it today, not months from now.
           </p>
         </div>
