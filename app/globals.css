@@ -33,3 +33,9 @@ body {
     display: none;
   }
 }
+
+/* The little walker on the Home street */
+@keyframes swing {
+  from { transform: rotate(-24deg); }
+  to { transform: rotate(24deg); }
+}

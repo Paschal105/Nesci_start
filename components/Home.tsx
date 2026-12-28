@@ -22,8 +22,7 @@ import { HEADLINE, useTimeOfDay } from "@/lib/timeOfDay";
 import { recommend } from "@/lib/recommend";
 import { useToday } from "@/lib/useToday";
 import { ALL_INTEREST_IDS } from "@/lib/interests";
-import { FAITH_EVENT } from "@/lib/profileOptions";
-import { CATEGORY_GRADIENT } from "@/lib/look";
+import { AUDIENCES, SHOPS } from "@/lib/filters";
 import { eventTime, eventWhen, type Event } from "@/lib/types";
 import Backdrop, { sceneForPlace } from "./Backdrops";
 import EventVisual from "./EventVisual";
@@ -32,28 +31,10 @@ import EventSheet from "./EventSheet";
 import SaveButton from "./SaveButton";
 import { ArrowIcon, SearchIcon, UserIcon } from "./Icons";
 import PlacePicker from "./PlacePicker";
+import CategoryStreet from "./CategoryStreet";
 
 const REFRESH_MS = 5 * 60 * 1000;
 
-// What people can filter Home by. Church & faith matches on the words in the
-// listing (worship, gospel, church…), since sources don't tag it.
-const FILTERS = [
-  { id: "dining", label: "Dining", emoji: "🍷", gradient: CATEGORY_GRADIENT.dining },
-  { id: "underground", label: "Nightlife", emoji: "🕶️", gradient: CATEGORY_GRADIENT.underground },
-  { id: "networking", label: "Networking", emoji: "💼", gradient: CATEGORY_GRADIENT.networking },
-  { id: "faith", label: "Church & faith", emoji: "⛪", gradient: "from-[#8A6A3B] to-[#3A2A14]" },
-  { id: "music", label: "Music", emoji: "🎶", gradient: CATEGORY_GRADIENT.music },
-  { id: "free", label: "Free", emoji: "🎟️", gradient: CATEGORY_GRADIENT.free },
-  { id: "sports", label: "Sports", emoji: "🏟️", gradient: CATEGORY_GRADIENT.sports },
-  { id: "arts", label: "Arts", emoji: "🎭", gradient: CATEGORY_GRADIENT.arts },
-] as const;
-type FilterId = (typeof FILTERS)[number]["id"];
-
-function matches(e: Event, f: FilterId) {
-  if (f === "faith") return FAITH_EVENT.test(`${e.name} ${e.description ?? ""} ${e.venue}`);
-  if (f === "free") return e.category === "free" || !!e.isFree;
-  return e.category === f;
-}
 const LEVELS = ["Newcomer", "Explorer", "Regular", "Local", "Scene maker", "Legend"];
 const PER_LEVEL = 3;
 
@@ -76,7 +57,8 @@ export default function Home() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Event | null>(null);
-  const [filters, setFilters] = useState<FilterId[]>([]); // none = everything
+  const [filters, setFilters] = useState<string[]>([]); // shops picked; none = everything
+  const [audience, setAudience] = useState("all"); // who it's for; "all" = everyone
   const today = useToday();
   const [picked, setPicked] = useState<string | null>(null);
   const pickedDay = picked ?? (today ? dayKey(today) : "");
@@ -111,9 +93,13 @@ export default function Home() {
     };
   }, [location, place]);
 
-  const shown = useMemo(() => (filters.length ? events.filter((e) => filters.some((f) => matches(e, f))) : events), [events, filters]);
+  const shown = useMemo(() => {
+    const who = AUDIENCES.find((a) => a.id === audience)!;
+    const shops = SHOPS.filter((s) => filters.includes(s.id));
+    return events.filter((e) => who.match(e) && (!shops.length || shops.some((s) => s.match(e))));
+  }, [events, filters, audience]);
   const picks = useMemo(() => recommend(shown.filter((e) => e.date), profile).slice(0, 6), [shown, profile]);
-  const toggleFilter = (f: FilterId) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
+  const toggleFilter = (f: string) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
 
   const byDay = useMemo(() => {
     const map: Record<string, Event[]> = {};
@@ -130,7 +116,6 @@ export default function Home() {
     [today]
   );
   const todayEvents = (today ? byDay[dayKey(today)] ?? [] : []).filter((e) => !e.date?.includes("T") || Date.parse(e.date) > Date.now() - 3600e3);
-  const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f.id, events.filter((e) => matches(e, f.id)).length])), [events]);
 
   // Level: every 3 events they said they're going to
   const wentTo = saved.filter((s) => s.status === "going").length;
@@ -168,49 +153,39 @@ export default function Home() {
         <PlacePicker place={location} />
       </div>
 
-      {/* ── Filters: tap one or more; none means everything ── */}
-      <section aria-label="Filter by category" className="mt-5">
-        <ul className="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1">
-          <li className="shrink-0">
-            <button onClick={() => setFilters([])} aria-pressed={!filters.length} className="group flex w-[72px] flex-col items-center gap-1.5">
-              <span
-                className={`grid h-16 w-16 place-items-center rounded-[22px] font-display text-sm font-bold transition ${
-                  !filters.length ? "bg-ink text-white ring-2 ring-ink ring-offset-2 ring-offset-cream" : "bg-surface border border-line text-ink"
-                }`}
-              >
-                All
-              </span>
-              <span className="text-xs font-semibold text-ink">{events.length || ""} things</span>
+      {/* ── Who it's for: everyone by default; the rest are optional shortcuts ── */}
+      <section aria-label="Who it's for" className="mt-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Who&apos;s it for?</p>
+        <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
+          {AUDIENCES.map((a) => (
+            <button
+              key={a.id}
+              onClick={() => setAudience(a.id)}
+              aria-pressed={audience === a.id}
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                audience === a.id ? "bg-ink text-white" : "border border-line bg-surface text-ink hover:bg-sand"
+              }`}
+            >
+              {a.emoji} {a.label}
+              {a.hint && <span className={`ml-1 text-xs font-normal ${audience === a.id ? "text-white/70" : "text-muted"}`}>{a.hint}</span>}
             </button>
-          </li>
-          {FILTERS.map((f) => {
-            const on = filters.includes(f.id);
-            const photo = events.find((e) => matches(e, f.id) && e.imageUrl)?.imageUrl;
-            return (
-              <li key={f.id} className="shrink-0">
-                <button onClick={() => toggleFilter(f.id)} aria-pressed={on} className="group flex w-[72px] flex-col items-center gap-1.5">
-                  <span
-                    className={`relative grid h-16 w-16 place-items-center overflow-hidden rounded-[22px] bg-gradient-to-br ${f.gradient} transition ${
-                      on ? "ring-2 ring-brand ring-offset-2 ring-offset-cream" : "opacity-95 group-hover:opacity-100"
-                    }`}
-                  >
-                    {photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                    ) : (
-                      <span className="text-3xl transition-transform group-hover:scale-110">{f.emoji}</span>
-                    )}
-                    {on && <span className="absolute inset-0 grid place-items-center bg-brand/55 text-xl font-bold text-white">✓</span>}
-                  </span>
-                  <span className={`text-center text-xs leading-tight ${on ? "font-bold text-brand" : "font-semibold text-ink"}`}>
-                    {f.label}
-                    {!!counts[f.id] && <span className="ml-1 font-normal text-muted">{counts[f.id]}</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+          ))}
+        </div>
+      </section>
+
+      {/* ── The street: categories as shops you walk past ── */}
+      <section aria-label="Categories" className="mt-5">
+        <div className="mb-2 flex items-baseline justify-between">
+          <h2 className="font-display text-2xl font-bold text-ink">Take a walk</h2>
+          {filters.length ? (
+            <button onClick={() => setFilters([])} className="text-sm font-semibold text-pop">
+              Clear {filters.length} · show everything
+            </button>
+          ) : (
+            <span className="text-sm text-muted">{shown.length} things on the street</span>
+          )}
+        </div>
+        <CategoryStreet events={events.filter((e) => AUDIENCES.find((a) => a.id === audience)!.match(e))} selected={filters} onToggle={toggleFilter} onOpen={setSelected} />
       </section>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
@@ -220,7 +195,7 @@ export default function Home() {
             <div className="h-[420px] rounded-[32px] bg-sand animate-pulse" />
           ) : !picks.length ? (
             <div className="h-[260px] rounded-[32px] border border-line bg-surface grid place-items-center text-sm text-muted p-6 text-center">
-              {filters.length ? "Nothing matches those filters here yet — try another one." : "Nothing coming up here yet — try another place."}
+              {filters.length || audience !== "all" ? "Nothing matches that here yet — try another shop or Everyone." : "Nothing coming up here yet — try another place."}
             </div>
           ) : (
             <ul className="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 lg:mx-0 lg:px-0" data-testid="picks">

@@ -18,7 +18,8 @@ const geistMono = localFont({
 
 // Display fonts: Outfit for bold headlines, Fraunces (serif) for the calendar
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-display", weight: ["500", "600", "700", "800"] });
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-serif", weight: ["600", "700"] });
+// Variable, with the optical-size axis so big text gets the fat, high-contrast "poster" cut (logo)
+const fraunces = Fraunces({ subsets: ["latin", "latin-ext"], variable: "--font-serif", axes: ["opsz", "SOFT", "WONK"] });
 
 export const metadata: Metadata = {
   title: "Nesci — Find Your Next Event",
