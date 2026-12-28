@@ -4,7 +4,12 @@
 // swiping sideways walks past them (the skyline behind drifts slower, and a
 // little walker strolls along). The shop in the middle is the one you're
 // "walking past": its best event shows underneath. Tap a shop to filter by it;
-// its sign lights up "OPEN ✓". The sky follows the time of day.
+// its sign lights up "OPEN ✓".
+//
+// It all follows the clock: sun low in the morning, high in the afternoon,
+// a red sunset in the evening, the moon at night. A shop's window is lit when
+// something is on there today; after dark, shops with nothing on are closed.
+// "Walking past" shows the next thing there from right now ("Tonight · 8 PM").
 // ────────────────────────────────────────────────────────────────────────────
 
 "use client";
@@ -93,11 +98,12 @@ function Roof({ look, w }: { look: Shop["look"]; w: number }) {
   }
 }
 
-function Storefront({ shop, on, count, lit, onClick }: { shop: Shop; on: boolean; count: number; lit: boolean; onClick: () => void }) {
+function Storefront({ shop, on, count, today, lit, onClick }: { shop: Shop; on: boolean; count: number; today: number; lit: boolean; onClick: () => void }) {
   const { look } = shop;
   const w = SHOP_W;
   const park = look.roof === "trees";
-  const glow = lit || on;
+  const glow = on || today > 0; // window lit = something on here today
+  const closed = lit && !glow; // after dark with nothing on
   return (
     <button
       onClick={onClick}
@@ -122,7 +128,7 @@ function Storefront({ shop, on, count, lit, onClick }: { shop: Shop; on: boolean
             ) : look.sign === "neon" ? (
               <span
                 className="font-serif text-lg font-bold italic leading-none"
-                style={{ color: look.trim, textShadow: glow ? `0 0 6px ${look.trim}, 0 0 14px ${look.trim}` : "none" }}
+                style={{ color: look.trim, opacity: closed ? 0.45 : 1, textShadow: lit && glow ? `0 0 6px ${look.trim}, 0 0 14px ${look.trim}` : "none" }}
               >
                 {shop.label}
               </span>
@@ -137,7 +143,7 @@ function Storefront({ shop, on, count, lit, onClick }: { shop: Shop; on: boolean
         {!park && look.height > 150 && (
           <div className="absolute inset-x-4 top-11 grid grid-cols-4 gap-2">
             {Array.from({ length: look.height > 190 ? 12 : 4 }, (_, i) => (
-              <span key={i} className="h-3 rounded-[2px]" style={{ background: glow && (i * 7) % 3 ? "#F6C66B" : "rgba(0,0,0,0.22)" }} />
+              <span key={i} className="h-3 rounded-[2px]" style={{ background: lit && (i * 7) % 3 ? "#F6C66B" : lit ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.28)" }} />
             ))}
           </div>
         )}
@@ -160,22 +166,69 @@ function Storefront({ shop, on, count, lit, onClick }: { shop: Shop; on: boolean
           <div className="absolute inset-x-3 bottom-0 flex h-[62px] items-end gap-2">
             <span
               className="grid h-[46px] flex-1 place-items-center rounded-t-md text-2xl transition-colors"
-              style={{ background: glow ? "#F8DDA0" : "rgba(255,255,255,0.18)", boxShadow: glow ? "0 0 18px rgba(246,198,107,0.6)" : "none" }}
+              style={{
+                background: glow ? "#F8DDA0" : closed ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.3)",
+                boxShadow: glow ? `0 0 ${lit ? 22 : 10}px rgba(246,198,107,${lit ? 0.7 : 0.4})` : "none",
+              }}
             >
-              <span className="transition-transform group-hover:scale-125">{shop.emoji}</span>
+              <span className={`transition-transform group-hover:scale-125 ${closed ? "opacity-40 grayscale" : ""}`}>{shop.emoji}</span>
             </span>
             <span className="h-[56px] w-9 rounded-t-md" style={{ background: "rgba(0,0,0,0.35)" }} />
           </div>
         )}
         {/* OPEN sign when picked, count otherwise */}
         <span
-          className={`absolute right-2 bottom-[70px] rounded-full px-2 py-0.5 text-[10px] font-extrabold ${on ? "bg-pop text-white shadow-[0_0_10px_#E4573F]" : "bg-white/90 text-ink"}`}
+          className={`absolute right-2 bottom-[70px] rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+            on ? "bg-pop text-white shadow-[0_0_10px_#E4573F]" : today ? "bg-gold text-night" : closed ? "bg-black/50 text-white/70" : "bg-white/90 text-ink"
+          }`}
           style={park ? { bottom: 74 } : undefined}
         >
-          {on ? "OPEN ✓" : count || "—"}
+          {on ? "OPEN ✓" : today ? `${today} today` : closed ? "Closed" : count || "—"}
         </span>
       </div>
     </button>
+  );
+}
+
+const WALK_LABEL = {
+  morning: "☀️ Morning stroll — swipe →",
+  afternoon: "🌤️ Afternoon walk — swipe →",
+  evening: "🌇 Evening walk — swipe →",
+  night: "🌙 Late-night walk — swipe →",
+} as const;
+
+// Sun or moon, placed for the time of day (and a couple of clouds by day)
+function Sky({ time }: { time: keyof typeof SKY }) {
+  const body = {
+    morning: { left: "14%", top: 96, size: 46, color: "#F2A65A", glow: "rgba(248,210,154,0.8)" },
+    afternoon: { left: "70%", top: 22, size: 40, color: "#FFF2CF", glow: "rgba(255,246,222,0.9)" },
+    evening: { left: "3%", top: 100, size: 64, color: "#C8492F", glow: "rgba(243,178,122,0.75)" },
+    night: { left: "9%", top: 46, size: 30, color: "#F3EBDD", glow: "rgba(200,210,230,0.45)" },
+  }[time];
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <span
+        className="absolute rounded-full"
+        data-testid={`sky-${time}`}
+        style={
+          time === "night"
+            ? // a crescent: an empty circle with only its edge lit
+              { left: body.left, top: body.top, width: body.size, height: body.size, boxShadow: `inset -9px 4px 0 0 ${body.color}`, filter: `drop-shadow(0 0 10px ${body.glow})` }
+            : { left: body.left, top: body.top, width: body.size, height: body.size, background: body.color, boxShadow: `0 0 ${body.size}px ${body.size / 2}px ${body.glow}` }
+        }
+      />
+      {(time === "morning" || time === "afternoon") &&
+        [
+          ["30%", 62, 1],
+          ["58%", 64, 0.75],
+          ["88%", 44, 0.6],
+        ].map(([left, top, s]) => (
+          <span key={left as string} className="absolute" style={{ left: left as string, top: top as number, transform: `scale(${s})` }}>
+            <span className="absolute h-4 w-16 rounded-full bg-white/80" />
+            <span className="absolute -top-2.5 left-4 h-6 w-8 rounded-full bg-white/80" />
+          </span>
+        ))}
+    </div>
   );
 }
 
@@ -198,6 +251,24 @@ function Walker({ walking, left }: { walking: boolean; left: boolean }) {
       </g>
     </svg>
   );
+}
+
+// "Tonight · 8 PM", "This afternoon · 2 PM", "Tomorrow · 6 PM", "Sat · 7 PM"
+function whenFromNow(e: Event) {
+  if (!e.date) return "Date to be announced";
+  if (!e.date.includes("T")) return eventWhen(e);
+  const d = new Date(e.date);
+  const now = new Date();
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(":00", "");
+  const days = Math.round((new Date(d.toDateString()).getTime() - new Date(now.toDateString()).getTime()) / 864e5);
+  if (d.getTime() <= now.getTime()) return "Happening now";
+  if (days === 0) {
+    const h = d.getHours();
+    return `${h >= 17 ? "Tonight" : h >= 12 ? "This afternoon" : "This morning"} · ${time}`;
+  }
+  if (days === 1) return `Tomorrow · ${time}`;
+  if (days < 7) return `${d.toLocaleDateString("en-US", { weekday: "short" })} · ${time}`;
+  return eventWhen(e);
 }
 
 export default function CategoryStreet({
@@ -241,8 +312,14 @@ export default function CategoryStreet({
   }, []);
 
   const counts = SHOPS.map((s) => events.filter(s.match).length);
+  // from right now: what's still to come, and what's on today
+  const now = Date.now();
+  const upcoming = events.filter((e) => !e.date || !e.date.includes("T") || Date.parse(e.date) > now - 60 * 60 * 1000);
+  const todayKey = new Date().toDateString();
+  const onToday = (e: Event) => !!e.date && new Date(e.date.includes("T") ? e.date : `${e.date}T12:00`).toDateString() === todayKey && upcoming.includes(e);
+  const todays = SHOPS.map((s) => events.filter((e) => s.match(e) && onToday(e)).length);
   const shop = SHOPS[passing];
-  const best = events.filter(shop.match).sort((a, b) => (a.date ?? "z").localeCompare(b.date ?? "z"))[0];
+  const best = upcoming.filter((e) => shop.match(e) && e.date).sort((a, b) => Date.parse(a.date!) - Date.parse(b.date!))[0];
   const totalW = SHOPS.length * (SHOP_W + GAP);
 
   return (
@@ -251,6 +328,7 @@ export default function CategoryStreet({
         {/* sky */}
         <div className="absolute inset-0" style={{ background: `linear-gradient(${SKY[time][0]}, ${SKY[time][1]})` }} />
         {lit && [12, 30, 48, 66, 84, 22, 58, 92].map((x, i) => <span key={i} className="absolute h-0.5 w-0.5 rounded-full bg-white/80" style={{ left: `${x}%`, top: 10 + (i % 3) * 14 }} />)}
+        <Sky time={time} />
 
         {/* far skyline (parallax) */}
         <div ref={skyline} className="pointer-events-none absolute left-0 will-change-transform" style={{ bottom: GROUND + 6, width: totalW }}>
@@ -274,7 +352,7 @@ export default function CategoryStreet({
             <div className="relative flex items-end" style={{ marginBottom: GROUND - 4, gap: GAP }}>
               {SHOPS.map((s, i) => (
                 <div key={s.id} className="relative snap-center flex items-end">
-                  <Storefront shop={s} on={selected.includes(s.id)} count={counts[i]} lit={lit} onClick={() => onToggle(s.id)} />
+                  <Storefront shop={s} on={selected.includes(s.id)} count={counts[i]} today={todays[i]} lit={lit} onClick={() => onToggle(s.id)} />
                   {/* lamp post in the gap */}
                   <span className="pointer-events-none absolute bottom-0 h-24 w-1 bg-[#2E2A22]" style={{ right: -GAP / 2 - 2 }}>
                     <span className={`absolute -left-1.5 -top-2 h-3 w-4 rounded-full ${lit ? "bg-[#FBE3A1] shadow-[0_0_14px_6px_rgba(251,227,161,0.55)]" : "bg-[#2E2A22]"}`} />
@@ -290,7 +368,7 @@ export default function CategoryStreet({
           <Walker walking={walking} left={left} />
         </div>
         <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/35 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
-          Swipe to walk the street →
+          {WALK_LABEL[time]}
         </span>
       </div>
 
@@ -301,8 +379,12 @@ export default function CategoryStreet({
         </span>
         <button className="min-w-0 flex-1 text-left" onClick={() => best && onOpen(best)} disabled={!best}>
           <span className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">Walking past · {shop.label}</span>
-          <span className="block truncate font-display font-semibold text-ink">{best ? best.name : "Nothing on here right now"}</span>
-          {best && <span className="block truncate text-xs text-muted">{eventWhen(best)} · {best.venue}</span>}
+          <span className="block truncate font-display font-semibold text-ink">{best ? best.name : time === "night" || time === "evening" ? "Nothing more here tonight" : "Nothing on here right now"}</span>
+          {best && (
+            <span className="block truncate text-xs text-muted">
+              <span className="font-semibold text-pop">{whenFromNow(best)}</span> · {best.venue}
+            </span>
+          )}
         </button>
         <button
           onClick={() => onToggle(shop.id)}
