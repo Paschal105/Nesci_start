@@ -10,12 +10,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ALL_INTEREST_IDS, CITIES, DEFAULT_LOCATION } from "@/lib/interests";
+import { choosePlace, usePlace } from "@/lib/usePlace";
+import { ALL_INTEREST_IDS, CITIES } from "@/lib/interests";
 import { CATEGORY_COLOR } from "@/lib/look";
 import type { Event } from "@/lib/types";
 import { useGoingCounts } from "@/lib/useGoingCounts";
+import { useToday } from "@/lib/useToday";
 import EventVisual from "@/components/EventVisual";
-import Backdrop, { type SceneId } from "@/components/Backdrops";
+import Backdrop, { sceneForPlace } from "@/components/Backdrops";
 import BackdropPicker from "@/components/BackdropPicker";
 import { useBackdrop } from "@/lib/useBackdrop";
 import GoingButton from "@/components/GoingButton";
@@ -37,11 +39,6 @@ function timeLabel(e: Event) {
   return new Date(e.date).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
-// "Match the city": the scene for whichever of our cities is closest
-function cityScene(loc: { lat: number; lng: number }): SceneId {
-  const near = [...CITIES].sort((a, b) => Math.hypot(a.lat - loc.lat, a.lng - loc.lng) - Math.hypot(b.lat - loc.lat, b.lng - loc.lng))[0];
-  return near.label.startsWith("New York") ? "nyc" : near.label.startsWith("Boston") ? "boston" : "worcester";
-}
 
 // Five full weeks, starting on the Monday of this week
 function rollingGrid(today: Date) {
@@ -50,9 +47,16 @@ function rollingGrid(today: Date) {
 }
 
 export default function CalendarPage() {
-  const today = useMemo(() => new Date(), []);
+  // Wait for the device's own date, so the grid never mismatches the server's
+  const today = useToday();
+  if (!today) return <div className="min-h-screen bg-night pt-16" />;
+  return <CalendarView today={today} />;
+}
+
+function CalendarView({ today }: { today: Date }) {
   const todayKey = dayKey(today);
-  const [location, setLocation] = useState(DEFAULT_LOCATION);
+  const { place, placeOrDefault: location } = usePlace();
+  const setLocation = choosePlace;
   const [picked, setPicked] = useState(todayKey);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,12 +64,7 @@ export default function CalendarPage() {
   const [picking, setPicking] = useState(false);
 
   useEffect(() => {
-    navigator.geolocation?.getCurrentPosition((pos) =>
-      setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "Near you" })
-    );
-  }, []);
-
-  useEffect(() => {
+    if (!place) return;
     setLoading(true);
     const params = new URLSearchParams({
       lat: String(location.lat),
@@ -82,7 +81,7 @@ export default function CalendarPage() {
     return () => {
       cancelled = true;
     };
-  }, [location]);
+  }, [location, place]);
 
   // Events grouped by day, earliest first
   const byDay = useMemo(() => {
@@ -113,7 +112,7 @@ export default function CalendarPage() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={backdrop.dataUrl} alt="" className="h-full w-full object-cover" />
           ) : (
-            <Backdrop scene={backdrop.kind === "scene" ? backdrop.scene : cityScene(location)} className="h-full w-full" />
+            <Backdrop scene={backdrop.kind === "scene" ? backdrop.scene : sceneForPlace(location)} className="h-full w-full" />
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-night/25 via-night/40 to-night/75" />
         </div>

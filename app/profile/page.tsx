@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { refreshProfile, useAuth } from "@/lib/useAuth";
-import { INTERESTS } from "@/lib/interests";
+import { CITIES, INTERESTS } from "@/lib/interests";
 import { FAITH_OPTIONS, GOALS, RELATIONSHIP_OPTIONS } from "@/lib/profileOptions";
 
 function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -39,6 +39,7 @@ export default function ProfilePage() {
   const [relationship, setRelationship] = useState<string | null>(null);
   const [faith, setFaith] = useState<string | null>(null);
   const [vision, setVision] = useState("");
+  const [homeCity, setHomeCity] = useState("Worcester, MA");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -56,6 +57,7 @@ export default function ProfilePage() {
     setRelationship(profile.relationship);
     setFaith(profile.faith);
     setVision(profile.five_year_vision ?? "");
+    setHomeCity(profile.home_city ?? "Worcester, MA");
   }, [profile]);
 
   async function save() {
@@ -64,7 +66,7 @@ export default function ProfilePage() {
     setMessage(null);
     const { error } = await supabase
       .from("profiles")
-      .update({ goals, relationship, faith, five_year_vision: vision.trim() || null })
+      .update({ goals, relationship, faith, five_year_vision: vision.trim() || null, home_city: homeCity })
       .eq("id", user.id);
     setSaving(false);
     if (error) return setMessage({ ok: false, text: error.message });
@@ -96,6 +98,18 @@ export default function ProfilePage() {
           </p>
         </section>
       )}
+
+      <section className="mt-8">
+        <h2 className="font-semibold">Home city</h2>
+        <p className="text-xs text-muted">Where Nesci opens for you. You can still look at other places any time.</p>
+        <div className="flex flex-wrap gap-2 mt-3">
+          {CITIES.map((c) => (
+            <Choice key={c.label} on={homeCity === c.label} onClick={() => setHomeCity(c.label)}>
+              🏙️ {c.label}
+            </Choice>
+          ))}
+        </div>
+      </section>
 
       <section className="mt-8">
         <h2 className="font-semibold">What are your goals right now?</h2>

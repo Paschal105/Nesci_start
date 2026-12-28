@@ -40,7 +40,7 @@ export default function OnboardingPage() {
     setSaving(true);
     const { error } = await supabase
       .from("profiles")
-      .upsert({ id: user.id, interests: picked, home_city: "Worcester, MA" });
+      .upsert({ id: user.id, interests: picked, home_city: profile?.home_city ?? "Worcester, MA" });
     setSaving(false);
     if (error) {
       setError(error.message);

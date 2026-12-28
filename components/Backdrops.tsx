@@ -7,8 +7,15 @@
 // ────────────────────────────────────────────────────────────────────────────
 
 import type { ReactElement } from "react";
+import { CITIES } from "@/lib/interests";
 
 export type SceneId = "nyc" | "boston" | "worcester" | "beach" | "mountains" | "aurora";
+
+// "Match the city": the scene for whichever of our cities is closest
+export function sceneForPlace(loc: { lat: number; lng: number }): SceneId {
+  const near = [...CITIES].sort((a, b) => Math.hypot(a.lat - loc.lat, a.lng - loc.lng) - Math.hypot(b.lat - loc.lat, b.lng - loc.lng))[0];
+  return near.label.startsWith("New York") ? "nyc" : near.label.startsWith("Boston") ? "boston" : "worcester";
+}
 
 export const SCENES: { id: SceneId; label: string }[] = [
   { id: "nyc", label: "New York" },

@@ -8,16 +8,17 @@ import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/useAuth";
 import Logo from "./Logo";
-import { CalendarIcon, ExploreIcon, HeartIcon, MicIcon, PlusIcon, SparkIcon, UserIcon } from "./Icons";
+import { CalendarIcon, ExploreIcon, HomeIcon, HeartIcon, MicIcon, PlusIcon, SparkIcon, UserIcon } from "./Icons";
 
 const LINKS = [
-  { href: "/", Icon: ExploreIcon, label: "Explore", tab: true },
+  { href: "/", Icon: HomeIcon, label: "Home", tab: true },
+  { href: "/map", Icon: ExploreIcon, label: "Map", tab: true },
   { href: "/feed", Icon: SparkIcon, label: "For You", tab: true },
   { href: "/calendar", Icon: CalendarIcon, label: "Calendar", tab: true },
   { href: "/saved", Icon: HeartIcon, label: "Saved", signedIn: true, tab: true },
   { href: "/submit", Icon: PlusIcon, label: "Share", signedIn: true },
   { href: "/host", Icon: MicIcon, label: "Host", signedIn: true },
-  { href: "/profile", Icon: UserIcon, label: "Profile", signedIn: true, tab: true },
+  { href: "/profile", Icon: UserIcon, label: "Profile", signedIn: true },
 ];
 
 // Screens that are full-bleed and draw their own top area

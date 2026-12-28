@@ -22,12 +22,13 @@ import EventSheet from "./EventSheet";
 import { SearchIcon } from "./Icons";
 import { PILL_LABEL } from "@/lib/look";
 import { useIsPhone } from "@/lib/useIsPhone";
+import { choosePlace, chooseMyLocation, usePlace } from "@/lib/usePlace";
+
 import { HEADLINE, useTimeOfDay } from "@/lib/timeOfDay";
 import { useAuth } from "@/lib/useAuth";
 import {
   ALL_INTEREST_IDS,
   CITIES,
-  DEFAULT_LOCATION,
   INTERESTS,
   type InterestId,
 } from "@/lib/interests";
@@ -56,7 +57,8 @@ export default function Discover() {
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
 
-  const [location, setLocation] = useState(DEFAULT_LOCATION);
+  const { place, placeOrDefault: location } = usePlace();
+  const setLocation = choosePlace;
   const [interests, setInterests] = useState<InterestId[]>(ALL_INTEREST_IDS);
   const [days, setDays] = useState(7);
   const [events, setEvents] = useState<Event[]>([]);
@@ -65,29 +67,25 @@ export default function Discover() {
   const [cityQuery, setCityQuery] = useState("");
   const [cityError, setCityError] = useState<string | null>(null);
 
-  // Signed-in users who skipped the quiz go back to it
+  // Signed-in users who skipped the quiz go back to it. /map?c=music opens on
+  // one category (from the Home tiles); otherwise start from their interests.
   useEffect(() => {
     if (authLoading) return;
+    const wanted = new URLSearchParams(window.location.search).get("c");
     if (user && !profile?.interests?.length) router.replace("/onboarding");
+    else if (wanted && (ALL_INTEREST_IDS as string[]).includes(wanted)) setInterests([wanted as InterestId]);
     else if (profile?.interests?.length) setInterests(profile.interests);
   }, [authLoading, user, profile, router]);
 
-  // Use the browser's location if allowed; otherwise stay on Worcester
-  function locate() {
-    navigator.geolocation?.getCurrentPosition((pos) => {
-      setLocation({
-        lat: pos.coords.latitude,
-        lng: pos.coords.longitude,
-        label: "Near you",
-      });
-      setSelected(null);
-    });
+  // The locate button: jump to where they are now
+  async function locate() {
+    setSelected(null);
+    if (!(await chooseMyLocation())) alert("Location is off for this site. Turn it on in your browser settings, or pick a city.");
   }
-  useEffect(locate, []);
 
   useEffect(() => {
-    // Wait until we know the user's saved interests, to avoid fetching twice
-    if (authLoading) return;
+    // Wait until we know their interests and where they are, to avoid fetching twice
+    if (authLoading || !place) return;
     if (!interests.length) {
       setEvents([]);
       setLoading(false);
@@ -123,7 +121,7 @@ export default function Discover() {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [authLoading, location, interests, days]);
+  }, [authLoading, place, location, interests, days]);
 
   const allOn = interests.length === ALL_INTEREST_IDS.length;
   const isPhone = useIsPhone();

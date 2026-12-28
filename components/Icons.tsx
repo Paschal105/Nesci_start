@@ -45,3 +45,6 @@ export const CloseIcon = ({ className = "h-5 w-5" }: P) => (
 export const ArrowIcon = ({ className = "h-5 w-5" }: P) => (
   <svg {...base} className={className}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
+export const HomeIcon = ({ className = "h-6 w-6" }: P) => (
+  <svg {...base} className={className}><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19z" /></svg>
+);

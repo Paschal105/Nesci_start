@@ -7,6 +7,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { choosePlace, usePlace } from "@/lib/usePlace";
 import Link from "next/link";
 import SaveButton from "./SaveButton";
 import GoingButton from "./GoingButton";
@@ -15,7 +16,7 @@ import { useGoingCounts } from "@/lib/useGoingCounts";
 import { CATEGORY_GRADIENT } from "@/lib/look";
 import { useAuth } from "@/lib/useAuth";
 import { recommend } from "@/lib/recommend";
-import { ALL_INTEREST_IDS, CITIES, DEFAULT_LOCATION, INTERESTS } from "@/lib/interests";
+import { ALL_INTEREST_IDS, CITIES, INTERESTS } from "@/lib/interests";
 import { eventTime, eventWhen, type Event } from "@/lib/types";
 
 const REFRESH_MS = 5 * 60 * 1000;
@@ -59,19 +60,15 @@ async function share(e: Event) {
 
 export default function Feed() {
   const { user, profile, loading: authLoading } = useAuth();
-  const [location, setLocation] = useState(DEFAULT_LOCATION);
+  const { place, placeOrDefault: location } = usePlace();
+  const setLocation = choosePlace;
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<TabId>("today");
 
-  useEffect(() => {
-    navigator.geolocation?.getCurrentPosition((pos) =>
-      setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "Near you" })
-    );
-  }, []);
-
   // Ask for every kind of event; the ranking decides what comes first
   useEffect(() => {
+    if (!place) return;
     let cancelled = false;
     const params = new URLSearchParams({
       lat: String(location.lat),
@@ -93,7 +90,7 @@ export default function Feed() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [location]);
+  }, [location, place]);
 
   const ranked = useMemo(
     // Restaurants only show up for people who picked dining
