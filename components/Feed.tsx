@@ -6,7 +6,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { choosePlace, usePlace } from "@/lib/usePlace";
 import Link from "next/link";
 import SaveButton from "./SaveButton";
@@ -15,9 +15,10 @@ import HostByline from "./HostByline";
 import { useGoingCounts } from "@/lib/useGoingCounts";
 import { CATEGORY_GRADIENT } from "@/lib/look";
 import { useAuth } from "@/lib/useAuth";
-import { recommend } from "@/lib/recommend";
+import { useSaved } from "@/lib/useSaved";
+import { isFromSaves, recommend } from "@/lib/recommend";
 import { ALL_INTEREST_IDS, CITIES, INTERESTS } from "@/lib/interests";
-import { eventTime, eventWhen, type Event } from "@/lib/types";
+import { eventTime, eventWhen, type Event, type SavedEvent } from "@/lib/types";
 
 const REFRESH_MS = 5 * 60 * 1000;
 
@@ -92,6 +93,16 @@ export default function Feed() {
     };
   }, [location, place]);
 
+  // What they've saved, taken when the feed loads or the tab changes (not on
+  // every tap of Save, so cards don't jump around while they swipe)
+  const { saved, ready: savedReady } = useSaved(user?.id, authLoading);
+  const [history, setHistory] = useState<SavedEvent[]>([]);
+  const latestSaved = useRef(saved);
+  latestSaved.current = saved;
+  useEffect(() => {
+    if (savedReady) setHistory(latestSaved.current);
+  }, [savedReady, tab, events]);
+
   const ranked = useMemo(
     // Restaurants only show up for people who picked dining
     () =>
@@ -99,9 +110,11 @@ export default function Feed() {
         events.filter(
           (e) => (e.source !== "osm" || profile?.interests?.includes("dining")) && inTab(e, tab, Date.now())
         ),
-        profile
+        profile,
+        Date.now(),
+        history
       ),
-    [events, profile, tab]
+    [events, profile, tab, history]
   );
 
   // "12 going" for the events in this tab (not restaurants)
@@ -218,7 +231,13 @@ export default function Feed() {
                   {reasons.length > 0 && (
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {reasons.map((r) => (
-                        <li key={r} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${r.startsWith("Happening") ? "bg-pop text-white" : "bg-white/90 text-brand"}`}>
+                        <li
+                          key={r}
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            isFromSaves(r) ? "bg-gold text-night" : r.startsWith("Happening") ? "bg-pop text-white" : "bg-white/90 text-brand"
+                          }`}
+                        >
+                          {isFromSaves(r) && "♥ "}
                           {r}
                         </li>
                       ))}

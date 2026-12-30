@@ -11,7 +11,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePlace } from "@/lib/usePlace";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,7 +23,7 @@ import { recommend } from "@/lib/recommend";
 import { useToday } from "@/lib/useToday";
 import { ALL_INTEREST_IDS } from "@/lib/interests";
 import { AUDIENCES, SHOPS } from "@/lib/filters";
-import { eventTime, eventWhen, type Event } from "@/lib/types";
+import { eventTime, eventWhen, type Event, type SavedEvent } from "@/lib/types";
 import Backdrop, { sceneForPlace } from "./Backdrops";
 import EventVisual from "./EventVisual";
 import EventList from "./EventList";
@@ -49,7 +49,11 @@ function eventDay(e: Event) {
 export default function Home() {
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
-  const { saved } = useSaved(user?.id, authLoading);
+  const { saved, ready: savedReady } = useSaved(user?.id, authLoading);
+  // Saves as of when the events loaded, so the picks don't reshuffle on every tap of Save
+  const [history, setHistory] = useState<SavedEvent[]>([]);
+  const latestSaved = useRef(saved);
+  latestSaved.current = saved;
   const backdrop = useBackdrop();
   const greeting = HEADLINE[useTimeOfDay()].greeting;
 
@@ -98,7 +102,10 @@ export default function Home() {
     const shops = SHOPS.filter((s) => filters.includes(s.id));
     return events.filter((e) => who.match(e) && (!shops.length || shops.some((s) => s.match(e))));
   }, [events, filters, audience]);
-  const picks = useMemo(() => recommend(shown.filter((e) => e.date), profile).slice(0, 6), [shown, profile]);
+  useEffect(() => {
+    if (savedReady) setHistory(latestSaved.current);
+  }, [savedReady, events]);
+  const picks = useMemo(() => recommend(shown.filter((e) => e.date), profile, Date.now(), history).slice(0, 6), [shown, profile, history]);
   const toggleFilter = (f: string) => setFilters((prev) => (prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]));
 
   const byDay = useMemo(() => {
