@@ -9,6 +9,24 @@ function tmDate(d: Date) {
   return d.toISOString().split(".")[0] + "Z";
 }
 
+// Ticketmaster sends the same picture in several sizes and shapes, and the
+// first one is often small. Pick a sharp one (1024px+ across), wide (16:9)
+// if possible, skipping their generic "fallback" pictures.
+interface TmImage {
+  url: string;
+  ratio?: string;
+  width?: number;
+  fallback?: boolean;
+}
+export function bestImage(images: TmImage[] | undefined): string | undefined {
+  if (!images?.length) return undefined;
+  const real = images.filter((i) => i.url && !i.fallback);
+  const pool = real.length ? real : images;
+  // Sharp first (1024px+), then wide, then bigger
+  const rank = (i: TmImage) => ((i.width ?? 0) >= 1024 ? 1e6 : 0) + (i.ratio === "16_9" ? 1e5 : 0) + (i.width ?? 0);
+  return [...pool].sort((a, b) => rank(b) - rank(a))[0]?.url;
+}
+
 export async function fetchNearbyEvents(
   lat: number,
   lng: number,
@@ -61,7 +79,7 @@ export async function fetchNearbyEvents(
       lat: venueLat,
       lng: venueLng,
       url: item.url,
-      imageUrl: item.images?.[0]?.url,
+      imageUrl: bestImage(item.images),
       category,
       source: "ticketmaster",
       isFree: prices ? prices.min === 0 && prices.max === 0 : false,
