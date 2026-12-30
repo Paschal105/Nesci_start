@@ -30,6 +30,7 @@ import EventList from "./EventList";
 import EventSheet from "./EventSheet";
 import SaveButton from "./SaveButton";
 import { ArrowIcon, SearchIcon, UserIcon } from "./Icons";
+import { JUST_DELETED } from "./DeleteAccount";
 import PlacePicker from "./PlacePicker";
 import CategoryStreet from "./CategoryStreet";
 
@@ -62,7 +63,15 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Event | null>(null);
   const [filters, setFilters] = useState<string[]>([]); // shops picked; none = everything
-  const [audience, setAudience] = useState("all"); // who it's for; "all" = everyone
+  const [audience, setAudience] = useState("all");
+  // Shown once after someone deletes their account
+  const [deleted, setDeleted] = useState(false);
+  useEffect(() => {
+    if (sessionStorage.getItem(JUST_DELETED)) {
+      setDeleted(true);
+      sessionStorage.removeItem(JUST_DELETED);
+    }
+  }, []); // who it's for; "all" = everyone
   const today = useToday();
   const [picked, setPicked] = useState<string | null>(null);
   const pickedDay = picked ?? (today ? dayKey(today) : "");
@@ -133,6 +142,11 @@ export default function Home() {
 
   return (
     <div className="pt-20 pb-28 md:pb-12 px-4 max-w-6xl mx-auto">
+      {deleted && (
+        <p role="status" className="mb-4 rounded-2xl bg-brand px-4 py-3 text-sm font-semibold text-white">
+          Your account and all your data were deleted. You can still look around.
+        </p>
+      )}
       {/* ── Greeting ── */}
       <header className="flex items-start justify-between gap-3">
         <div>

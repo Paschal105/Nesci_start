@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import DeleteAccount, { JUST_DELETED } from "@/components/DeleteAccount";
 import { refreshProfile, useAuth } from "@/lib/useAuth";
 import { CITIES, INTERESTS } from "@/lib/interests";
 import { FAITH_OPTIONS, GOALS, RELATIONSHIP_OPTIONS } from "@/lib/profileOptions";
@@ -48,7 +49,7 @@ export default function ProfilePage() {
   }, []);
 
   useEffect(() => {
-    if (!loading && !user) router.replace("/login");
+    if (!loading && !user) router.replace(sessionStorage.getItem(JUST_DELETED) ? "/" : "/login");
   }, [loading, user, router]);
 
   useEffect(() => {
@@ -195,6 +196,7 @@ export default function ProfilePage() {
           Sign out
         </button>
       )}
+      {!welcome && <DeleteAccount />}
       {welcome && (
         <button onClick={() => router.push("/feed")} className="mt-3 w-full text-sm text-muted hover:text-ink">
           Skip for now

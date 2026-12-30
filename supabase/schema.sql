@@ -158,3 +158,45 @@ language sql stable security definer set search_path = public as $$
   group by s.event_id;
 $$;
 grant execute on function public.going_counts(text[]) to anon, authenticated;
+
+-- ─── Delete my account ──────────────────────────────────────────────────────
+-- Lets a signed-in person delete themselves and everything that's theirs,
+-- without the app ever holding the admin (service_role) key. It can only
+-- ever delete the caller: it uses auth.uid(), never an id passed in.
+-- Deleting the sign-in also removes their profile, saved events and host page
+-- (on delete cascade); events they posted are removed here first.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then
+    raise exception 'Not signed in';
+  end if;
+  delete from public.community_events where submitted_by = me;
+  delete from auth.users where id = me;
+end;
+$$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- ─── Safety check: every table must have Row Level Security ─────────────────
+-- If someone adds a table and forgets RLS, running this file stops with an
+-- error naming it, instead of leaving that table open to anyone.
+do $$
+declare
+  open_tables text;
+begin
+  select string_agg(tablename, ', ') into open_tables
+  from pg_tables
+  where schemaname = 'public' and not rowsecurity;
+  if open_tables is not null then
+    raise exception 'These tables have no Row Level Security: %', open_tables;
+  end if;
+end
+$$;
